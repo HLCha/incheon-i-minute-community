@@ -1,28 +1,32 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>인천시 커뮤니티 탐색</title><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css?v=9"></head><body>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>인천시 커뮤니티 탐색</title><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css?v=11"></head><body>
 <div id="map" aria-label="인천 커뮤니티 지도"></div>
-<header><h1>인천시 커뮤니티 탐색</h1></header>
+<header><h1>인천시 커뮤니티 탐색</h1><nav id="analysisTabs" class="analysis-tabs" role="tablist" aria-label="분석 선택"><button role="tab" aria-selected="true" class="active" data-analysis="community">커뮤니티</button><button role="tab" aria-selected="false" data-analysis="population">인구·면적</button><button role="tab" aria-selected="false" data-analysis="core">핵심생활권</button></nav></header>
+<div class="district-controls glass" aria-label="행정동 표시"><button id="districtToggle" aria-pressed="true">행정동 경계</button><button id="districtLabels" aria-pressed="false">동명</button></div>
 <aside class="controls glass" aria-label="지도 탐색 메뉴">
- <section class="menu-section"><h2 class="menu-heading"><span class="menu-icon" aria-hidden="true">◎</span>분석 범위</h2>
+ <section class="menu-section" id="scenarioSection"><h2 class="menu-heading"><span class="menu-icon" aria-hidden="true">◎</span>분석 범위</h2>
   <div class="seg" id="scenarios"><button class="scope-button active" data-s="Walk15"><svg viewBox="0 0 64 66" aria-hidden="true" fill="currentColor"><circle cx="37" cy="9" r="5"/><path d="M29 19Q32 17 35 19L39 23 35 37 28 34 26 26Z"/><path d="m29 23-9 7-4 11m18-17 8 10 9 4M30 36l-6 12-11 13m21-25 7 12 5 13" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>도보 15분</span></button><button class="scope-button " data-s="Dist1200m"><svg viewBox="0 0 64 66" aria-hidden="true" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="47" r="10.5"/><circle cx="51" cy="47" r="10.5"/><path d="m13 47 11-19 14 19H13l13-15m18-8h5l2 23M21 28h7"/></g><circle cx="36" cy="9" r="4.5"/><path d="m30 20-9 11 13 9-1 13m-2-32 10 10 7 1" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>1,200m</span></button><button class="scope-button " data-s="Dist4800m"><svg viewBox="0 0 64 66" aria-hidden="true" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m11 29 6-15q1-4 7-4h16q6 0 7 4l6 15M8 29H5m51 0h3"/><rect x="7" y="29" width="50" height="23" rx="6"/><path d="M25 40h14" stroke-width="3"/></g><circle cx="17" cy="40" r="3.2"/><circle cx="47" cy="40" r="3.2"/><rect x="8" y="50" width="7" height="9" rx="2.5"/><rect x="49" y="50" width="7" height="9" rx="2.5"/></svg><span>4,800m</span></button></div>
  </section>
- <section class="menu-section"><h2 class="menu-heading"><span class="menu-icon" aria-hidden="true">◷</span>요일과 시간</h2>
+ <section class="menu-section" id="periodSection"><h2 class="menu-heading"><span class="menu-icon" aria-hidden="true">◷</span>요일과 시간</h2>
   <div id="dayGroups" class="day-tabs" role="tablist" aria-label="요일 구분"><button role="tab" aria-selected="true" aria-controls="periods" data-group="WD" class="active">평일</button><button role="tab" aria-selected="false" aria-controls="periods" data-group="WE">주말</button><button role="tab" aria-selected="false" aria-controls="periods" data-group="0609">연휴</button></div>
   <div class="periods" id="periods" role="group" aria-label="시간대"></div>
  </section>
- <section class="menu-section"><h2 class="menu-heading"><span class="menu-icon" aria-hidden="true">▦</span>지도 표현</h2>
+<section class="menu-section" id="populationSection" hidden><h2 class="menu-heading">도보생활권</h2><div class="metric-buttons" id="metrics"><button data-metric="population" class="active">거주인구</button><button data-metric="area">면적</button><button data-metric="density">인구밀도</button><button data-metric="admin">행정구역</button></div></section>
+<section class="menu-section" id="coreSection" hidden><h2 class="menu-heading">도보 핵심생활권</h2><div class="seg" id="coreViews"><button class="active" data-core-view="community">생활권</button><button data-core-view="hex">격자</button></div></section>
+<div id="analysisLegend" class="analysis-legend" hidden></div>
+ <section class="menu-section" id="displaySection"><h2 class="menu-heading" id="displayHeading"><span class="menu-icon" aria-hidden="true">▦</span>지도 표현</h2>
   <div class="seg" id="views"><button class="active" data-view="square">사각 그리드</button><button data-view="hex">육각 그리드</button></div>
   <details class="display-settings"><summary>지도 세부 설정<span class="chevron" aria-hidden="true"></span></summary><div class="settings-body">
    <div class="controlrow"><label for="basemap">배경지도</label><select id="basemap"><option value="light">옅은 지도</option><option value="street">일반 지도</option><option value="none">없음</option></select></div>
    <div class="controlrow"><label for="baseOpacity">배경 농도</label><input id="baseOpacity" type="range" min="5" max="60" value="23"></div>
    <div class="controlrow"><label for="opacity">커뮤니티 농도</label><input id="opacity" type="range" min="10" max="95" value="78"></div>
-   <div class="controlrow"><label for="mincells">최소 격자</label><select id="mincells"><option value="1">1</option><option value="10" selected>10</option><option value="30">30</option><option value="50">50</option></select></div>
+   <div class="controlrow" id="minimumRow"><label for="mincells">최소 격자</label><select id="mincells"><option value="1">1</option><option value="10" selected>10</option><option value="30">30</option><option value="50">50</option></select></div>
   </div></details>
  </section>
- <section class="community-section"><h2 class="menu-heading"><span class="menu-icon" aria-hidden="true">⌕</span>커뮤니티</h2><div class="search"><input id="search" placeholder="동 이름 또는 커뮤니티 번호" aria-label="커뮤니티 검색"></div><div class="listhead"><span id="count"></span><span>격자 수</span></div><div id="list"></div></section>
+ <section class="community-section"><h2 class="menu-heading" id="listHeading"><span class="menu-icon" aria-hidden="true">⌕</span>커뮤니티</h2><div class="search"><input id="search" placeholder="동 이름 또는 커뮤니티 번호" aria-label="커뮤니티 검색"></div><div class="listhead"><span id="count"></span><span id="listValueHeading">격자 수</span></div><div id="list"></div></section>
  <div class="sidebar-footer"><button id="info"><span aria-hidden="true">ⓘ</span>자료 안내</button></div>
 </aside>
 <section class="detail glass" id="detail" hidden></section>
 <div class="maptools glass"><button id="home" title="도심·영종 보기" aria-label="도심·영종 보기">⌂</button><button id="full" title="전체 범위" aria-label="전체 범위">⛶</button><span></span><button id="zoomIn" aria-label="확대">＋</button><button id="zoomOut" aria-label="축소">−</button></div>
 <div id="loading"><span></span>공간 데이터 불러오는 중</div>
 <dialog id="about" class="data-dialog"><button id="closeAbout" class="dialog-close" aria-label="닫기">×</button><h2>자료 안내</h2><dl class="data-totals"><div><dt>커뮤니티 수</dt><dd id="totalC">—</dd></div><div><dt>원본 격자 수</dt><dd id="totalG">—</dd></div><div><dt>표시 면적</dt><dd id="totalA">—</dd></div></dl></dialog>
-<script src="vendor/leaflet.js"></script><script src="app.js?v=10"></script></body></html>
+<script src="vendor/leaflet.js"></script><script src="app.js?v=11"></script><script src="analysis.js?v=11"></script></body></html>
