@@ -127,19 +127,20 @@ function configureAnalysisControls(){
   $('listValueHeading').textContent='격자 수';
   document.querySelectorAll('.data-totals dt').forEach((el,i)=>el.textContent=['커뮤니티 수','원본 격자 수','표시 면적'][i]);
  }
+ configurePoi();
  document.querySelectorAll('#analysisTabs button').forEach(b=>{const active=b.dataset.analysis===analysisMode;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});
 }
 $('analysisTabs').onclick=e=>{
  const button=e.target.closest('[data-analysis]');if(!button||button.dataset.analysis===analysisMode)return;
  const next=button.dataset.analysis;
- if(analysisMode==='community'||next==='community'){analysisSelected=null;selected=null}else analysisSelected=selected===null?analysisSelected:String(selected);
+ if(['community','poi'].includes(analysisMode)||['community','poi'].includes(next)){analysisSelected=null;selected=null}else analysisSelected=selected===null?analysisSelected:String(selected);
  analysisMode=next;hover=null;selected=analysisSelected;
  $('search').value='';configureAnalysisControls();load();
 };
 $('analysisTabs').onkeydown=e=>{
  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
  const buttons=[...document.querySelectorAll('#analysisTabs button')],i=buttons.indexOf(e.target);if(i<0)return;e.preventDefault();
- buttons[e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3].focus();
+ buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length].focus();
  document.activeElement.click();
 };
 $('metrics').onclick=e=>{const b=e.target.closest('[data-metric]');if(!b||b.dataset.metric===metric)return;metric=b.dataset.metric;selectButton('#metrics',metric,'metric');loadAnalysis()};
@@ -173,4 +174,3 @@ analysisResource('districts').then(data=>{
  districtLabelLayer=L.layerGroup();
  updateDistrictDisplay();
 }).catch(()=>{$('districtToggle').textContent='경계 불러오기 실패';$('districtToggle').disabled=true;$('districtLabels').disabled=true});
-configureAnalysisControls();

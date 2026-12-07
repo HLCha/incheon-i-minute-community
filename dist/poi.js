@@ -1,0 +1,100 @@
+let poiView='points',poiTier='전체',poiSector='',poiMeasure='count',poiData=null,poiPoints=null,poiCommunitySelection=null;
+const poiTierColors={'저차':'#85b5a7','중차':'#dfb888','고차':'#af9ebf','미분류':'#c4c8cc'};
+const poiGapNotes={'도달 공백':'모든 격자 중심이 보행망에 연결되었으나 어느 중심에서도 750m 안에 시설이 없음','공급 취약':'동일 위계 양수 G2SFCA 점수의 하위 25% 기준 미만','거주격자 미도달':'일부 격자에서 시설 도달이 확인되었지만 거주 격자의 접근성 점수는 0','시설 도달':'생활권 안 하나 이상의 격자 중심에서 750m 안에 시설 도달','시설 도달·집계 인구 0':'시설 도달은 확인되었으나 집계 거주인구는 0','시설 도달·거주격자 미연결':'시설 도달은 확인되었으나 거주 격자는 보행망에 미연결','연결 구간 미도달':'일부 격자 중심만 연결되었고 연결 구간에서 시설 도달이 확인되지 않음','보행망 미연결':'보행망에 연결된 격자 중심이 없어 도달 여부 판정 불가'};
+const poiCountColors=['#e1e3e4','#d5e7df','#acd2c1','#84b7a6','#62998e','#467d79'];
+function poiBand(v){return v===null||v===undefined?-1:v===0?0:v<=5?1:v<=20?2:v<=100?3:v<=500?4:5}
+function poiColor(c){return poiView==='points'?poiTierColors[c.tier]:poiView==='gap'?poiData.gap_legend.find(r=>r.label===c.gaps[poiTier])?.color||'#ddd':poiCountColors[poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier])]||'#c8cbd0'}
+function poiValue(c){return poiView==='points'?c.tier:poiView==='gap'?c.gaps[poiTier]:numberText(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier],poiMeasure==='count'?0:1)}
+function poiStyle(id){
+ const c=byId.get(id),dim=selected!==null&&selected!==id,sel=selected===id;
+ return {fillColor:c?.color||'#ddd',fillOpacity:sel?.95:dim?.28:hover===id?.92:+$('opacity').value/100,color:poiView==='points'?'#fff':sel?'#fff':'#f9faf9',weight:sel?1.8:poiView==='points'?.6:.65,opacity:dim?.45:.95,radius:sel?7:4};
+}
+function poiFocus(){
+ repaintAll();if(selected===null||!displayGeometry)return;
+ const features=displayGeometry.features.filter(f=>f.properties.id===selected);
+ focusLayer=L.geoJSON({type:'FeatureCollection',features},{pane:'focus',renderer:focusRenderer,interactive:false,pointToLayer:(f,ll)=>L.circleMarker(ll,{pane:'focus',renderer:focusRenderer}),style:()=>({...poiStyle(selected),fillOpacity:.98,weight:1.8})}).addTo(map);
+}
+function configurePoi(){
+ $('poiSection').hidden=analysisMode!=='poi';
+ if(analysisMode!=='poi')return;
+ $('listHeading').textContent=poiView==='points'?'시설':'생활권';
+ $('search').placeholder=poiView==='points'?'시설 이름 또는 생활권 번호':'동 이름 또는 생활권 번호';
+ $('poiSectorRow').hidden=poiView!=='points';$('poiMeasure').hidden=poiView!=='communities';
+ $('poiTierAll').hidden=poiView!=='points';$('poiTierUnknown').hidden=poiView!=='points';
+ selectButton('#poiViews',poiView,'poiView');selectButton('#poiTiers',poiTier,'poiTier');selectButton('#poiMeasure',poiMeasure,'poiMeasure');
+}
+async function loadPoi(){
+ const rev=++revision,view=poiView,tier=poiTier,sector=poiSector;
+ const previous=selected;detailRev++;selected=null;hover=null;$('detail').hidden=true;
+ if(focusLayer){map.removeLayer(focusLayer);focusLayer=null}
+ $('loading').style.display='flex';configurePoi();
+ try{
+  const [data,profiles,geometry]=await Promise.all([analysisResource('poi_summary'),analysisResource('profiles'),analysisResource(view==='points'?'poi_points':'communities')]);
+  if(rev!==revision||analysisMode!=='poi')return;
+  poiData=data;
+  if($('poiSector').options.length===1)$('poiSector').insertAdjacentHTML('beforeend',data.sectors.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join(''));
+  if(view==='points'){
+   poiPoints=geometry;
+   displayGeometry={type:'FeatureCollection',features:geometry.features.filter(f=>(tier==='전체'||f.properties.tier===tier)&&(!sector||f.properties.sector===sector))};
+   current={communities:displayGeometry.features.map(f=>({...f.properties,coordinates:f.geometry.coordinates}))};
+  }else{
+   displayGeometry=geometry;
+   current={communities:profiles.communities.map(c=>({...c,name:!c.name||['None','nan','null'].includes(c.name)?'생활권 '+c.id:c.name,...data.communities[c.id]}))};
+  }
+  current.communities.forEach(c=>c.color=poiColor(c));byId=new Map(current.communities.map(c=>[c.id,c]));allowed=new Set(byId.keys());paths=new Map();
+  if(layer)map.removeLayer(layer);
+  layer=L.geoJSON(displayGeometry,{bubblingMouseEvents:false,pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:4}),style:f=>poiStyle(f.properties.id),onEachFeature:(f,p)=>{
+   const id=f.properties.id;paths.set(id,[p]);p.on({mouseover:e=>{const old=hover;hover=id;repaint(old);repaint(id);const c=byId.get(id);p.bindTooltip(`<b>${esc(c.name)}</b><small>${esc(poiView==='points'?c.sector+' · '+c.tier:poiValue(c)+(poiView==='communities'?(poiMeasure==='count'?'개':'개/천 명'):''))}</small>`,{sticky:true}).openTooltip(e.latlng)},mouseout:()=>{hover=null;repaint(id);p.closeTooltip()},click:()=>selected===id?clearSelection():inspectPoi(id,false)});
+  }}).addTo(map);
+  renderPoiList();renderPoiLegend();updatePoiInfo();$('loading').style.display='none';
+  if(previous&&byId.has(previous))inspectPoi(previous,false);
+  else if(view!=='points'&&poiCommunitySelection&&byId.has(poiCommunitySelection))inspectPoi(poiCommunitySelection,false);
+ }catch(e){if(rev===revision)$('loading').textContent=e.message}
+}
+function renderPoiList(){
+ if(!poiData||!current)return;const q=$('search').value.trim().toLowerCase();
+ const rows=current.communities.filter(c=>!q||c.name.toLowerCase().includes(q)||(poiView==='points'?c.comm||'':c.id).includes(q));
+ if(poiView==='communities')rows.sort((a,b)=>(+(poiMeasure==='count'?b.counts[poiTier]:b.per1000[poiTier])||0)-(+(poiMeasure==='count'?a.counts[poiTier]:a.per1000[poiTier])||0));
+ if(poiView==='gap')rows.sort((a,b)=>poiData.gap_legend.findIndex(r=>r.label===a.gaps[poiTier])-poiData.gap_legend.findIndex(r=>r.label===b.gaps[poiTier])||b.population-a.population);
+ $('count').textContent=numberText(rows.length)+(poiView==='points'?'개 시설':'개 생활권');
+ $('listValueHeading').textContent=poiView==='points'?'위계':poiView==='gap'?'공백 유형':poiMeasure==='count'?'개':'개/천 명';
+ $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">${esc(c.name)}${poiView==='points'?'':` <small>· ${esc(c.id)}</small>`}</span><small title="${esc(poiValue(c))}">${esc(poiValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
+}
+function renderPoiLegend(){
+ let rows;
+ if(poiView==='points')rows=Object.entries(poiTierColors).filter(([label])=>poiTier==='전체'||label===poiTier).map(([label,color])=>({label,color}));
+ else if(poiView==='gap')rows=poiData.gap_legend;
+ else rows=['0','1–5','6–20','21–100','101–500','500 초과'].map((label,i)=>({label:poiMeasure==='count'?label+'개':['0','0 초과–5','5 초과–20','20 초과–100','100 초과–500','500 초과'][i]+'개/천 명',color:poiCountColors[i]}));
+ const counts=rows.map(()=>0);
+ current.communities.forEach(c=>{const i=poiView==='points'?rows.findIndex(r=>r.label===c.tier):poiView==='gap'?rows.findIndex(r=>r.label===c.gaps[poiTier]):poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier]);if(i>=0)counts[i]++});
+ $('analysisLegend').innerHTML=rows.map((r,i)=>`<div class="legend-row" title="${esc(poiView==='gap'?poiGapNotes[r.label]||'':r.label)}"><i style="background:${r.color}"></i><span>${esc(r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('');
+ if(poiView==='communities'){
+  const missing=current.communities.filter(c=>c.per1000[poiTier]===null).length;
+  if(poiMeasure==='per1000'&&missing)$('analysisLegend').insertAdjacentHTML('beforeend',`<div class="legend-row"><i style="background:#c8cbd0"></i><span>계산값 없음</span><small>${numberText(missing)}</small></div>`);
+ }
+}
+function updatePoiInfo(){
+ if(!poiData||!current)return;
+ const point=poiView==='points',labels=point?['표시 시설 수','생활권 연결 시설','생활권 미연결 시설']:poiView==='gap'?['생활권 수','도달 공백','공급 취약']:['생활권 수','해당 위계 POI','추정 거주인구'];
+ document.querySelectorAll('.data-totals dt').forEach((el,i)=>el.textContent=labels[i]);
+ $('totalC').textContent=numberText(current.communities.length);
+ $('totalG').textContent=numberText(point?current.communities.filter(c=>c.comm).length:poiView==='gap'?current.communities.filter(c=>c.gaps[poiTier]==='도달 공백').length:current.communities.reduce((n,c)=>n+c.counts[poiTier],0));
+ $('totalA').textContent=numberText(point?current.communities.filter(c=>!c.comm).length:poiView==='gap'?current.communities.filter(c=>c.gaps[poiTier]==='공급 취약').length:current.communities.reduce((n,c)=>n+c.population,0));
+}
+function inspectPoi(id,zoom=false){
+ const c=byId.get(id);if(!c)return;selected=id;analysisSelected=null;hover=null;detailRev++;
+ if(poiView!=='points')poiCommunitySelection=id;
+ updateFocus();renderPoiList();$('detail').hidden=false;
+ if(zoom){map.stop();if(poiView==='points')map.setView([c.coordinates[1],c.coordinates[0]],14,{animate:false});else map.fitBounds([[c.bounds[1],c.bounds[0]],[c.bounds[3],c.bounds[2]]],{paddingTopLeft:[innerWidth>850?330:30,130],paddingBottomRight:[innerWidth>850?340:30,innerWidth>850?110:370],maxZoom:12,animate:false})}
+ let content;
+ if(poiView==='points')content=`<div class="poi-status" style="--poi-color:${c.color}">${esc(c.tier)}</div><div class="poi-facts"><div><span>분야</span><b>${esc(c.sector)}</b></div><div><span>시설 종류</span><b>${esc(c.subtype||'—')}</b></div><div><span>위계 판정</span><b>${esc(c.status||'—')}</b></div><div><span>생활권</span><b>${esc(c.comm||'미연결')}</b></div></div>`;
+ else{
+  content=`${poiView==='gap'?`<div class="poi-status" title="${esc(poiGapNotes[c.gaps[poiTier]]||'')}" style="--poi-color:${c.color}">${esc(c.gaps[poiTier])}</div>`:''}<div class="analysis-metrics">${smallMetric(numberText(c.population),'추정 거주인구 · 명')}${smallMetric(numberText(c.counts[poiTier]),poiTier+' POI · 개')}${smallMetric(numberText(c.per1000[poiTier],1),'인구 천 명당 POI')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}</div><div class="section-label">${poiView==='gap'?'위계별 공백 유형':'위계별 POI'}</div><div class="poi-facts">${poiData.tiers.map(t=>`<div class="${t===poiTier?'current-tier':''}"><span>${esc(t)}</span><b>${esc(poiView==='gap'?c.gaps[t]:numberText(c.counts[t])+'개')}</b></div>`).join('')}</div>`;
+ }
+ $('detail').innerHTML=`<button class="close" id="closeDetail" aria-label="닫기">×</button><div class="tag"><i class="dot" style="display:inline-block;background:${c.color};margin-right:8px"></i>${poiView==='points'?'시설':'생활권 '+esc(c.id)}</div><h2>${esc(c.name)}</h2>${content}`;
+ $('closeDetail').onclick=clearSelection;
+}
+$('poiViews').onclick=e=>{const b=e.target.closest('[data-poi-view]');if(!b||b.dataset.poiView===poiView)return;const before=poiView;poiView=b.dataset.poiView;if(before==='points'||poiView==='points')selected=null;if(poiView!=='points'&&['전체','미분류'].includes(poiTier))poiTier='저차';$('search').value='';loadPoi()};
+$('poiTiers').onclick=e=>{const b=e.target.closest('[data-poi-tier]');if(!b||b.dataset.poiTier===poiTier)return;poiTier=b.dataset.poiTier;loadPoi()};
+$('poiMeasure').onclick=e=>{const b=e.target.closest('[data-poi-measure]');if(!b||b.dataset.poiMeasure===poiMeasure)return;poiMeasure=b.dataset.poiMeasure;loadPoi()};
+$('poiSector').onchange=()=>{poiSector=$('poiSector').value;loadPoi()};
