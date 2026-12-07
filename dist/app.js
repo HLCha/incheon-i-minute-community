@@ -22,7 +22,7 @@ function updateFocus(){
  repaintAll();
  if(selected===null||!displayGeometry)return;
  const c=byId.get(selected);
- focusLayer=L.geoJSON({type:'FeatureCollection',features:displayGeometry.features.filter(f=>f.properties.id===selected)},{pane:'focus',renderer:focusRenderer,interactive:false,style:f=>({fillColor:analysisMode==='core'&&coreView==='hex'?analysisHexColor(f.properties.s):c.color,fillOpacity:.95,color:'#fff',weight:1.8,opacity:1})}).addTo(map);
+ focusLayer=L.geoJSON({type:'FeatureCollection',features:displayGeometry.features.filter(f=>f.properties.id===selected)},{pane:'focus',renderer:focusRenderer,interactive:false,style:f=>({fillColor:c.color,fillOpacity:.95,color:'#fff',weight:analysisMode==='core'&&coreView==='hex'?.35:1.8,opacity:1})}).addTo(map);
 }
 function clearSelection(){if(selected===null)return;if(analysisMode!=='community')analysisSelected=null;if(analysisMode==='poi')poiCommunitySelection=null;selected=null;hover=null;detailRev++;$('detail').hidden=true;updateFocus();renderList()}
 map.createPane('focus');map.getPane('focus').style.zIndex=440;map.getPane('focus').style.pointerEvents='none';map.getPane('focus').classList.add('focus-pane');const focusRenderer=L.svg({pane:'focus'});

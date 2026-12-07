@@ -70,6 +70,10 @@ assert hexes.groupby(hexes.comm_id.astype(str)).size().to_dict()=={r['id']:r['n'
 assert hexes.groupby(hexes.comm_id.astype(str)).core_cell.sum().astype(int).to_dict()=={r['id']:r['core_n'] for r in records}
 hexes.comm_id=hexes.comm_id.astype(str)
 assert set(hexes.core_status)=={'핵심 격자','기타 관측 격자','유효 통행 미관측'}
+core_shapes=hexes[['comm_id','geometry']].dissolve(by='comm_id').reset_index()
+assert set(core_shapes.comm_id)==set(base.index)
+assert all(row.geometry.symmetric_difference(frames['core'].loc[row.comm_id].geometry).area<.001 for row in core_shapes.itertuples())
+write('core_communities.json',geo(core_shapes,lambda r:{'id':str(r.comm_id)}))
 core_status={'핵심 격자':0,'기타 관측 격자':1,'유효 통행 미관측':2}
 write('profiles.json',{'communities':records,'legends':legend,'totals':{'communities':len(records),'population':float(base.population_calc.sum()),'area':float(base.area_km2.sum()),'grids':len(hexes),'core':sum(r['is_core'] for r in records),'core_grids':int(hexes.core_cell.sum())},'provenance':{'profile_geometry':'source','profile_display_simplification_m':2,'legacy_id_join':False,'source_files':[{ 'name':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files.values()]}})
 write('communities.json',geo(base,lambda r:{'id':str(r.comm_id)},2))

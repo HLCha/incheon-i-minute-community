@@ -1,6 +1,6 @@
 const analysisResources=new Map();let analysisData=null,analysisSelected=null;
 function analysisResource(name){
- if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v=14').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
+ if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v=15').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
  return analysisResources.get(name);
 }
 const numberText=(n,digits=0)=>n===null||n===undefined||!Number.isFinite(+n)?'—':(+n).toLocaleString('ko-KR',{maximumFractionDigits:digits});
@@ -13,22 +13,20 @@ function analysisClass(c){
  if(c.density===null)return -1;
  return c.density===0?0:c.density<100?1:c.density<1000?2:c.density<5000?3:c.density<10000?4:c.density<20000?5:6;
 }
-function analysisHexColor(status){return analysisData?.legends.core_hex[status]?.color||'#dce1e4'}
 function analysisColor(c){const rows=analysisData.legends[analysisMode==='core'?'core':metric];return rows[analysisClass(c)]?.color||'#dce1e4'}
 function analysisStyle(id,status){
  const c=byId.get(id),visible=allowed.has(id),sel=id===selected,hov=id===hover,dim=selected!==null&&!sel;
  const isHex=analysisMode==='core'&&coreView==='hex';
- const color=isHex?analysisHexColor(status):c?.color||'#dce1e4';
+ const color=c?.color||'#dce1e4';
  let opacity=+$('opacity').value/100;
- if(analysisMode==='core'&&!isHex&&!c?.is_core)opacity=.26;
- if(isHex&&status===2)opacity=.22;
+ if(analysisMode==='core'&&!c?.is_core)opacity=.26;
  if(dim)opacity*=.48;
  if(hov&&!dim)opacity=Math.min(.95,opacity+.14);
  if(sel)opacity=.92;
  return {fillColor:color,fillOpacity:visible?opacity:0,color:'#fff',weight:visible?(sel?1.4:isHex?.16:.65):0,opacity:visible?(dim?.5:.9):0};
 }
 function analysisValue(c){
- if(analysisMode==='core')return coreView==='hex'?Math.round(c.core_share*100)+'%':c.is_core?'핵심':'그 외';
+ if(analysisMode==='core')return c.is_core?'핵심':'그 외';
  if(metric==='population')return numberText(c.population);
  if(metric==='area')return numberText(c.area,2);
  if(metric==='density')return numberText(c.density);
@@ -43,12 +41,12 @@ function renderAnalysisList(){
  const q=$('search').value.trim().toLowerCase();
  const rows=current.communities.filter(c=>!q||String(c.id).includes(q)||c.name.toLowerCase().includes(q)).sort(analysisSort);
  $('count').textContent=numberText(rows.length)+'개 생활권';
- $('listValueHeading').textContent=analysisMode==='core'?(coreView==='hex'?'핵심 비율':'판정'):({population:'명',area:'㎢',density:'명/㎢',admin:'행정동 포함률'})[metric];
+ $('listValueHeading').textContent=analysisMode==='core'?'판정':({population:'명',area:'㎢',density:'명/㎢',admin:'행정동 포함률'})[metric];
  $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">${esc(c.name)} <small>· ${esc(c.id)}</small></span><small>${esc(analysisValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
 }
 function renderAnalysisLegend(){
  if(!analysisData)return;
- const key=analysisMode==='core'?(coreView==='hex'?'core_hex':'core'):metric;
+ const key=analysisMode==='core'?'core':metric;
  const rows=analysisData.legends[key];
  const counts=rows.map(()=>0);
  if(key==='core_hex'){
@@ -62,9 +60,9 @@ function updateAnalysisInfo(){
  if(!analysisData)return;
  const labels=document.querySelectorAll('.data-totals dt');
  if(analysisMode==='core'){
-  ['핵심생활권 수','핵심 격자 수','핵심생활권 면적'].forEach((s,i)=>labels[i].textContent=s);
+  ['핵심생활권 수','소속 원본 격자 수','핵심생활권 면적'].forEach((s,i)=>labels[i].textContent=s);
   $('totalC').textContent=numberText(analysisData.totals.core);
-  $('totalG').textContent=numberText(analysisData.totals.core_grids);
+  $('totalG').textContent=numberText(current.communities.filter(c=>c.is_core).reduce((n,c)=>n+c.n,0));
   $('totalA').textContent=numberText(current.communities.filter(c=>c.is_core).reduce((n,c)=>n+c.area,0),1)+' ㎢';
  }else{
   ['생활권 수','거주인구','표시 면적'].forEach((s,i)=>labels[i].textContent=s);
@@ -81,7 +79,7 @@ async function loadAnalysis(){
  if(focusLayer){map.removeLayer(focusLayer);focusLayer=null}
  $('loading').style.display='flex';
  try{
-  const [data,geometry]=await Promise.all([analysisResource('profiles'),analysisResource(mode==='core'&&requestedCoreView==='hex'?'core_hex':'communities')]);
+  const [data,geometry]=await Promise.all([analysisResource('profiles'),analysisResource(mode==='core'?(requestedCoreView==='hex'?'core_hex':'core_communities'):'communities')]);
   if(rev!==revision||analysisMode!==mode)return;
   analysisData=data;displayGeometry=geometry;
   current={communities:data.communities.map(c=>({...c,color:analysisColor(c)}))};
@@ -91,7 +89,7 @@ async function loadAnalysis(){
    const id=f.properties.id;if(!paths.has(id))paths.set(id,[]);paths.get(id).push(p);
    p.on({mouseover:e=>{
     const old=hover;hover=id;repaint(old);repaint(id);const c=byId.get(id);
-    const metricText=mode==='core'?(requestedCoreView==='hex'?data.legends.core_hex[f.properties.s].label:c.is_core?'핵심생활권':'그 외 생활권'):analysisValue(c)+' '+({population:'명',area:'㎢',density:'명/㎢',admin:''})[metric];
+    const metricText=mode==='core'?(c.is_core?'핵심생활권':'그 외 생활권'):analysisValue(c)+' '+({population:'명',area:'㎢',density:'명/㎢',admin:''})[metric];
     p.bindTooltip(`<b>${esc(c.name)} · ${esc(id)}</b><small>${esc(metricText)}</small>`,{sticky:true}).openTooltip(e.latlng);
    },mouseout:()=>{const old=hover;hover=null;repaint(old);p.closeTooltip()},click:()=>selected===id?clearSelection():inspectAnalysis(id,false)});
   }}).addTo(map);
