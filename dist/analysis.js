@@ -1,6 +1,6 @@
 const analysisResources=new Map();let analysisData=null,analysisSelected=null;
 function analysisResource(name){
- if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
+ if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v=14').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
  return analysisResources.get(name);
 }
 const numberText=(n,digits=0)=>n===null||n===undefined||!Number.isFinite(+n)?'—':(+n).toLocaleString('ko-KR',{maximumFractionDigits:digits});
@@ -9,7 +9,7 @@ function analysisClass(c){
  if(key==='core')return c.is_core===1?0:1;
  if(key==='population')return rows.findIndex(r=>r.value===c.pop_band);
  if(key==='area')return rows.findIndex(r=>r.value===c.area_band);
- if(key==='admin')return rows.findIndex(r=>r.label===c.admin_type);
+ if(key==='admin')return rows.findIndex(r=>(r.value||r.label)===c.admin_type);
  if(c.density===null)return -1;
  return c.density===0?0:c.density<100?1:c.density<1000?2:c.density<5000?3:c.density<10000?4:c.density<20000?5:6;
 }
@@ -32,18 +32,18 @@ function analysisValue(c){
  if(metric==='population')return numberText(c.population);
  if(metric==='area')return numberText(c.area,2);
  if(metric==='density')return numberText(c.density);
- return numberText(c.admin_share*100,0)+'%';
+ return numberText(c.admin_coverage*100,2)+'%';
 }
 function analysisSort(a,b){
  if(analysisMode==='core')return b.is_core-a.is_core||b.core_share-a.core_share||b.area-a.area;
- return (b[metric==='admin'?'admin_share':metric]??-1)-(a[metric==='admin'?'admin_share':metric]??-1)||b.area-a.area;
+ return (b[metric==='admin'?'admin_coverage':metric]??-1)-(a[metric==='admin'?'admin_coverage':metric]??-1)||b.area-a.area;
 }
 function renderAnalysisList(){
  if(!current)return;
  const q=$('search').value.trim().toLowerCase();
  const rows=current.communities.filter(c=>!q||String(c.id).includes(q)||c.name.toLowerCase().includes(q)).sort(analysisSort);
  $('count').textContent=numberText(rows.length)+'개 생활권';
- $('listValueHeading').textContent=analysisMode==='core'?(coreView==='hex'?'핵심 비율':'판정'):({population:'명',area:'㎢',density:'명/㎢',admin:'대표 동 비율'})[metric];
+ $('listValueHeading').textContent=analysisMode==='core'?(coreView==='hex'?'핵심 비율':'판정'):({population:'명',area:'㎢',density:'명/㎢',admin:'행정동 포함률'})[metric];
  $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">${esc(c.name)} <small>· ${esc(c.id)}</small></span><small>${esc(analysisValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
 }
 function renderAnalysisLegend(){
@@ -108,7 +108,7 @@ function inspectAnalysis(id,zoom=false){
  if(zoom){const b=c.bounds;map.stop();map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{paddingTopLeft:[innerWidth>850?330:30,130],paddingBottomRight:[innerWidth>850?340:30,innerWidth>850?110:370],maxZoom:12,animate:false})}
  let content;
  if(analysisMode==='population'){
-  content=`<div class="analysis-metrics">${smallMetric(numberText(c.population),'거주인구 · 명')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}${smallMetric(numberText(c.density),'인구밀도 · 명/㎢')}${smallMetric(numberText(c.n),'원본 격자')}</div><div class="section-label">행정구역</div>${ratioRow(c.name,c.admin_share,c.color)}${ratioRow('행정경계 포함률',c.admin_coverage,c.color)}`;
+  content=`<div class="analysis-metrics">${smallMetric(numberText(c.population),'거주인구 · 명')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}${smallMetric(numberText(c.density),'인구밀도 · 명/㎢')}${smallMetric(numberText(c.n),'원본 격자')}</div><div class="section-label">행정구역</div>${ratioRow('대표 동 · '+c.name,c.admin_share,c.color)}${ratioRow('전체 행정동 포함률',c.admin_coverage,c.color)}`;
  }else{
   content=`<div class="core-status ${c.is_core?'is-core':''}" title="주중 09–18시 공개 통행값 기준">${c.is_core?'핵심생활권':'그 외 생활권'}</div><div class="analysis-metrics">${smallMetric(numberText(c.population),'거주인구 · 명')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}${smallMetric(numberText(c.core_n),'핵심 격자')}${smallMetric(numberText(c.median_distance),'집계 중앙거리 · m')}</div><div class="section-label">핵심 격자 비율</div>${ratioRow(numberText(c.core_n)+' / '+numberText(c.n)+'개',c.core_share,'#729f9b')}<div class="section-label">거리</div><div class="barrow"><div class="labels"><span>집계 평균거리</span><span>${numberText(c.mean_distance)} m</span></div></div>`;
  }

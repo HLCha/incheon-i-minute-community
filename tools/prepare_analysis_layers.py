@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 import shapely
 
-ap=argparse.ArgumentParser();ap.add_argument('--source',required=True,type=Path);args=ap.parse_args()
+ap=argparse.ArgumentParser();ap.add_argument('--source',required=True,type=Path);ap.add_argument('--district',required=True,type=Path,help='The same administrative boundary used by the community profile analysis');args=ap.parse_args()
 root=args.source;out=Path(__file__).resolve().parents[1]/'dist/data/analysis';out.mkdir(parents=True,exist_ok=True)
 folder=root/'2.커뮤니티별 거주인구 및 면적/01_GPKG'
-files={'area':folder/'도보생활권_면적.gpkg','density':folder/'도보생활권_인구밀도.gpkg','profile':folder/'생활권_인구와행정구역.gpkg','core':root/'3.핵심 생활권/01_GPKG/도보_핵심생활권.gpkg','district':root/'Background/Incheon_District Bound.shp'}
+files={'area':folder/'도보생활권_면적.gpkg','density':folder/'도보생활권_인구밀도.gpkg','profile':folder/'생활권_인구와행정구역.gpkg','core':root/'3.핵심 생활권/01_GPKG/도보_핵심생활권.gpkg','district':args.district}
 frames={}
 for name,p in files.items():
  layer={'area':'walk_community_area','density':'walk_community_density','profile':'community_profile','core':'walk_core_community'}.get(name)
@@ -20,6 +20,12 @@ for name,p in files.items():
   g=g.set_index('comm_id',drop=False).sort_index()
  frames[name]=g
 base=frames['area']
+# The displayed boundary must reproduce the profile's administrative coverage.
+admin=frames['district'].to_crs(base.crs)
+parts=gpd.overlay(base[['comm_id','geometry']],admin[['geometry']],how='intersection',keep_geom_type=False)
+parts['overlap_area']=parts.geometry.area
+coverage=base.comm_id.map(parts.groupby('comm_id').overlap_area.sum()).fillna(0)/(base.area_km2*1e6)
+assert np.allclose(coverage,frames['profile'].loc[base.index].admin_coverage,atol=1e-6), 'Administrative boundary does not match the source profile'
 for name in ['density','profile','core']:
  g=frames[name];assert set(g.index)==set(base.index),name
  assert np.allclose(g.loc[base.index].area_km2,base.area_km2),name
@@ -57,7 +63,7 @@ def classes(path):
    rgb=list(map(int,v.split(',')[:3]));rgb=[round(n*.8+255*.2) for n in rgb];colors[sym.get('name')]='#'+''.join(f'{n:02x}' for n in rgb)
  rows=renderer.findall('.//category') or renderer.findall('.//rule')
  return [{'label':x.get('label'),'value':x.get('value'),'filter':x.get('filter'),'color':colors[x.get('symbol')]} for x in rows]
-legend={'population':classes(files['profile']),'area':classes(files['area']),'density':classes(files['density']),'admin':[{'label':'한 행정구역 우세','color':'#82b9b1'},{'label':'여러 행정구역에 걸침','color':'#bea6d5'},{'label':'행정경계 중첩 90% 미만','color':'#c6cbd1'}],'core':[{'label':'핵심생활권','color':'#729f9b'},{'label':'그 외 생활권','color':'#d2d8dd'}],'core_hex':[{'label':'핵심 격자','color':'#729f9b'},{'label':'기타 관측 격자','color':'#e1b78f'},{'label':'유효 통행 미관측','color':'#dce1e4'}]}
+legend={'population':classes(files['profile']),'area':classes(files['area']),'density':classes(files['density']),'admin':[{'label':'한 행정동이 90% 이상','value':'한 행정구역 우세','color':'#82b9b1'},{'label':'여러 행정동에 걸침','value':'여러 행정구역에 걸침','color':'#bea6d5'},{'label':'행정동 포함률 90% 미만','value':'행정경계 중첩 90% 미만','color':'#c6cbd1'}],'core':[{'label':'핵심생활권','color':'#729f9b'},{'label':'그 외 생활권','color':'#d2d8dd'}],'core_hex':[{'label':'핵심 격자','color':'#729f9b'},{'label':'기타 관측 격자','color':'#e1b78f'},{'label':'유효 통행 미관측','color':'#dce1e4'}]}
 
 hexes=gpd.read_file(files['core'],layer='walk_core_hex');assert hexes.is_valid.all()
 assert hexes.groupby(hexes.comm_id.astype(str)).size().to_dict()=={r['id']:r['n'] for r in records}
@@ -70,5 +76,7 @@ write('communities.json',geo(base,lambda r:{'id':str(r.comm_id)},2))
 write('core_hex.json',geo(hexes,lambda r:{'id':str(r.comm_id),'s':core_status[r.core_status]}))
 district=frames['district'];points=gpd.GeoSeries(district.geometry.representative_point(),crs=district.crs).to_crs(4326)
 labels={str(code):[round(p.y,6),round(p.x,6)] for code,p in zip(district.ADM_CD,points)}
-write('districts.json',geo(district,lambda r:{'id':str(r.ADM_CD),'name':str(r.ADM_NM),'date':str(r.BASE_DATE),'label':labels[str(r.ADM_CD)]},5))
+district_geo=geo(district,lambda r:{'id':str(r.ADM_CD),'name':str(r.ADM_NM),'date':str(r.BASE_DATE),'label':labels[str(r.ADM_CD)]},5)
+district_geo['provenance']={'source_name':files['district'].name,'date':str(district.BASE_DATE.iloc[0]),'sha256':hashlib.sha256(files['district'].read_bytes()).hexdigest(),'matches_profile_analysis_boundary':True}
+write('districts.json',district_geo)
 print(json.dumps({'communities':len(records),'districts':len(district),'core_communities':sum(r['is_core'] for r in records),'hexes':len(hexes),'core_hexes':int(hexes.core_cell.sum()),'shared_id_and_geometry_verified':True,'bytes':sum(p.stat().st_size for p in out.glob('*.json'))}))
