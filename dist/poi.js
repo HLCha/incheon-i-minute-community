@@ -1,7 +1,7 @@
 let poiView='points',poiTier='전체',poiSector='',poiMeasure='count',poiData=null,poiPoints=null,poiCommunitySelection=null;
 const poiTierColors={'저차':'#85b5a7','중차':'#dfb888','고차':'#af9ebf','미분류':'#c4c8cc'};
-const poiGapLabel=value=>({'도달 공백':'공급 없음'})[value]||value;
-const poiGapNotes={'도달 공백':'모든 격자 중심이 보행망에 연결되었으나 어느 중심에서도 750m 안에 시설이 없음','공급 취약':'동일 위계 양수 G2SFCA 점수의 하위 25% 기준 미만','거주격자 미도달':'일부 격자에서 시설 도달이 확인되었지만 거주 격자의 접근성 점수는 0','시설 도달':'생활권 안 하나 이상의 격자 중심에서 750m 안에 시설 도달','시설 도달·집계 인구 0':'시설 도달은 확인되었으나 집계 거주인구는 0','시설 도달·거주격자 미연결':'시설 도달은 확인되었으나 거주 격자는 보행망에 미연결','연결 구간 미도달':'일부 격자 중심만 연결되었고 연결 구간에서 시설 도달이 확인되지 않음','보행망 미연결':'보행망에 연결된 격자 중심이 없어 도달 여부 판정 불가'};
+const poiGapLabel=value=>({'도달 공백':'공급 없음','거주격자 미도달':'접근 불가'})[value]||value;
+const poiGapNotes={'도달 공백':'모든 격자 중심이 보행망에 연결되었으나 어느 중심에서도 750m 안에 시설이 없음','공급 취약':'동일 위계 양수 G2SFCA 점수의 하위 25% 기준 미만','거주격자 미도달':'생활권 일부에서는 시설에 도달하지만, 분석 가능한 거주 격자에서는 도보 750m 이내 시설에 도달하지 못한 상태','시설 도달':'생활권 안 하나 이상의 격자 중심에서 750m 안에 시설 도달','시설 도달·집계 인구 0':'시설 도달은 확인되었으나 집계 거주인구는 0','시설 도달·거주격자 미연결':'시설 도달은 확인되었으나 거주 격자는 보행망에 미연결','연결 구간 미도달':'일부 격자 중심만 연결되었고 연결 구간에서 시설 도달이 확인되지 않음','보행망 미연결':'보행망에 연결된 격자 중심이 없어 도달 여부 판정 불가'};
 const poiCountColors=['#e1e3e4','#d5e7df','#acd2c1','#84b7a6','#62998e','#467d79'];
 function poiBand(v){return v===null||v===undefined?-1:v===0?0:v<=5?1:v<=20?2:v<=100?3:v<=500?4:5}
 function poiColor(c){return poiView==='points'?poiTierColors[c.tier]:poiView==='gap'?poiData.gap_legend.find(r=>r.label===c.gaps[poiTier])?.color||'#ddd':poiCountColors[poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier])]||'#c8cbd0'}
