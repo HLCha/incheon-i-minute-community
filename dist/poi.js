@@ -1,10 +1,11 @@
 let poiView='points',poiTier='전체',poiSector='',poiMeasure='count',poiData=null,poiPoints=null,poiCommunitySelection=null;
 const poiTierColors={'저차':'#85b5a7','중차':'#dfb888','고차':'#af9ebf','미분류':'#c4c8cc'};
+const poiGapLabel=value=>({'도달 공백':'공급 없음'})[value]||value;
 const poiGapNotes={'도달 공백':'모든 격자 중심이 보행망에 연결되었으나 어느 중심에서도 750m 안에 시설이 없음','공급 취약':'동일 위계 양수 G2SFCA 점수의 하위 25% 기준 미만','거주격자 미도달':'일부 격자에서 시설 도달이 확인되었지만 거주 격자의 접근성 점수는 0','시설 도달':'생활권 안 하나 이상의 격자 중심에서 750m 안에 시설 도달','시설 도달·집계 인구 0':'시설 도달은 확인되었으나 집계 거주인구는 0','시설 도달·거주격자 미연결':'시설 도달은 확인되었으나 거주 격자는 보행망에 미연결','연결 구간 미도달':'일부 격자 중심만 연결되었고 연결 구간에서 시설 도달이 확인되지 않음','보행망 미연결':'보행망에 연결된 격자 중심이 없어 도달 여부 판정 불가'};
 const poiCountColors=['#e1e3e4','#d5e7df','#acd2c1','#84b7a6','#62998e','#467d79'];
 function poiBand(v){return v===null||v===undefined?-1:v===0?0:v<=5?1:v<=20?2:v<=100?3:v<=500?4:5}
 function poiColor(c){return poiView==='points'?poiTierColors[c.tier]:poiView==='gap'?poiData.gap_legend.find(r=>r.label===c.gaps[poiTier])?.color||'#ddd':poiCountColors[poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier])]||'#c8cbd0'}
-function poiValue(c){return poiView==='points'?c.tier:poiView==='gap'?c.gaps[poiTier]:numberText(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier],poiMeasure==='count'?0:1)}
+function poiValue(c){return poiView==='points'?c.tier:poiView==='gap'?poiGapLabel(c.gaps[poiTier]):numberText(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier],poiMeasure==='count'?0:1)}
 function poiStyle(id){
  const c=byId.get(id),dim=selected!==null&&selected!==id,sel=selected===id;
  return {fillColor:c?.color||'#ddd',fillOpacity:sel?.95:dim?.28:hover===id?.92:+$('opacity').value/100,color:poiView==='points'?'#fff':sel?'#fff':'#f9faf9',weight:sel?1.8:poiView==='points'?.6:.65,opacity:dim?.45:.95,radius:sel?7:4};
@@ -67,7 +68,7 @@ function renderPoiLegend(){
  else rows=['0','1–5','6–20','21–100','101–500','500 초과'].map((label,i)=>({label:poiMeasure==='count'?(i===5?'500개 초과':label+'개'):['0','0 초과–5','5 초과–20','20 초과–100','100 초과–500','500 초과'][i]+'개/천 명',color:poiCountColors[i]}));
  const counts=rows.map(()=>0);
  current.communities.forEach(c=>{const i=poiView==='points'?rows.findIndex(r=>r.label===c.tier):poiView==='gap'?rows.findIndex(r=>r.label===c.gaps[poiTier]):poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier]);if(i>=0)counts[i]++});
- $('analysisLegend').innerHTML=rows.map((r,i)=>`<div class="legend-row" title="${esc(poiView==='gap'?poiGapNotes[r.label]||'':r.label)}"><i style="background:${r.color}"></i><span>${esc(r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('');
+ $('analysisLegend').innerHTML=rows.map((r,i)=>`<div class="legend-row" title="${esc(poiView==='gap'?poiGapNotes[r.label]||'':r.label)}"><i style="background:${r.color}"></i><span>${esc(poiView==='gap'?poiGapLabel(r.label):r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('');
  if(poiView==='communities'){
   const fullLegend=$('analysisLegend').innerHTML;
   $('analysisLegend').innerHTML=`<div class="legend-ramp">${rows.map(r=>`<i style="background:${r.color}" title="${esc(r.label)}"></i>`).join('')}</div><div class="legend-ends"><span>${esc(rows[0].label)}</span><span>${esc(rows.at(-1).label)}</span></div><details class="legend-details"><summary>범례</summary>${fullLegend}</details>`;
@@ -77,7 +78,7 @@ function renderPoiLegend(){
 }
 function updatePoiInfo(){
  if(!poiData||!current)return;
- const point=poiView==='points',labels=point?['표시 시설 수','생활권 연결 시설','생활권 미연결 시설']:poiView==='gap'?['생활권 수','도달 공백','공급 취약']:['생활권 수','표시 POI 수','추정 거주인구'];
+ const point=poiView==='points',labels=point?['표시 시설 수','생활권 연결 시설','생활권 미연결 시설']:poiView==='gap'?['생활권 수','공급 없음','공급 취약']:['생활권 수','표시 POI 수','추정 거주인구'];
  document.querySelectorAll('.data-totals dt').forEach((el,i)=>el.textContent=labels[i]);
  $('totalC').textContent=numberText(current.communities.length);
  $('totalG').textContent=numberText(point?current.communities.filter(c=>c.comm).length:poiView==='gap'?current.communities.filter(c=>c.gaps[poiTier]==='도달 공백').length:current.communities.reduce((n,c)=>n+c.counts[poiTier],0));
@@ -91,7 +92,7 @@ function inspectPoi(id,zoom=false){
  let content;
  if(poiView==='points')content=`<div class="poi-status" style="--poi-color:${c.color}">${esc(c.tier)}</div><div class="poi-facts"><div><span>분야</span><b>${esc(c.sector)}</b></div><div><span>시설 종류</span><b>${esc(c.subtype||'—')}</b></div><div><span>위계 판정</span><b>${esc(c.status||'—')}</b></div><div><span>생활권</span><b>${esc(c.comm||'미연결')}</b></div></div>`;
  else{
-  content=`${poiView==='gap'?`<div class="poi-status" title="${esc(poiGapNotes[c.gaps[poiTier]]||'')}" style="--poi-color:${c.color}">${esc(c.gaps[poiTier])}</div>`:''}<div class="analysis-metrics">${smallMetric(numberText(c.population),'추정 거주인구 · 명')}${smallMetric(numberText(c.counts[poiTier]),(poiTier==='전체'?'전체':poiTier)+' POI · 개')}${smallMetric(numberText(c.per1000[poiTier],1),'인구 천 명당 POI')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}</div><div class="section-label">${poiView==='gap'?'위계별 공백 유형':'위계별 POI'}</div><div class="poi-facts">${(poiView==='gap'?poiData.tiers:[...poiData.tiers,'미분류']).map(t=>`<div class="${t===poiTier?'current-tier':''}"><span>${esc(t)}</span><b>${esc(poiView==='gap'?c.gaps[t]:numberText(c.counts[t])+'개')}</b></div>`).join('')}</div>`;
+  content=`${poiView==='gap'?`<div class="poi-status" title="${esc(poiGapNotes[c.gaps[poiTier]]||'')}" style="--poi-color:${c.color}">${esc(poiGapLabel(c.gaps[poiTier]))}</div>`:''}<div class="analysis-metrics">${smallMetric(numberText(c.population),'추정 거주인구 · 명')}${smallMetric(numberText(c.counts[poiTier]),(poiTier==='전체'?'전체':poiTier)+' POI · 개')}${smallMetric(numberText(c.per1000[poiTier],1),'인구 천 명당 POI')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}</div><div class="section-label">${poiView==='gap'?'위계별 공백 유형':'위계별 POI'}</div><div class="poi-facts">${(poiView==='gap'?poiData.tiers:[...poiData.tiers,'미분류']).map(t=>`<div class="${t===poiTier?'current-tier':''}"><span>${esc(t)}</span><b>${esc(poiView==='gap'?poiGapLabel(c.gaps[t]):numberText(c.counts[t])+'개')}</b></div>`).join('')}</div>`;
  }
  if(poiView==='communities'){
   const source=poiData.communities[c.id];
