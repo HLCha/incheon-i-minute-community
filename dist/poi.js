@@ -1,10 +1,18 @@
 let poiView='points',poiTier='전체',poiSector='',poiMeasure='count',poiData=null,poiPoints=null,poiCommunitySelection=null;
 const poiTierColors={'저차':'#85b5a7','중차':'#dfb888','고차':'#af9ebf','미분류':'#c4c8cc'};
-const poiGapLabel=value=>({'도달 공백':'공급 없음','거주격자 미도달':'접근 불가'})[value]||value;
-const poiGapNotes={'도달 공백':'모든 격자 중심이 보행망에 연결되었으나 어느 중심에서도 750m 안에 시설이 없음','공급 취약':'동일 위계 양수 G2SFCA 점수의 하위 25% 기준 미만','거주격자 미도달':'생활권 일부에서는 시설에 도달하지만, 분석 가능한 거주 격자에서는 도보 750m 이내 시설에 도달하지 못한 상태','시설 도달':'생활권 안 하나 이상의 격자 중심에서 750m 안에 시설 도달','시설 도달·집계 인구 0':'시설 도달은 확인되었으나 집계 거주인구는 0','시설 도달·거주격자 미연결':'시설 도달은 확인되었으나 거주 격자는 보행망에 미연결','연결 구간 미도달':'일부 격자 중심만 연결되었고 연결 구간에서 시설 도달이 확인되지 않음','보행망 미연결':'보행망에 연결된 격자 중심이 없어 도달 여부 판정 불가'};
+const poiGapGroups=[
+ {label:'도달 가능',color:'#91b5cf',sources:['시설 도달','시설 도달·집계 인구 0'],note:'생활권 안 일부 격자에서 시설 도달 확인. 모든 주민의 도달이나 공급 우세를 뜻하지 않음'},
+ {label:'접근 취약',color:'#e5cb7d',sources:['공급 취약'],note:'시설 도달은 확인되지만 동일 위계의 양수 접근성 점수 중 하위 25% 기준 미만'},
+ {label:'접근 공백',color:'#d38f98',sources:['도달 공백','거주격자 미도달'],note:'전체 격자 또는 분석 가능한 거주 격자에서 시설 미도달'},
+ {label:'확인 필요',color:'#c9ced3',sources:['보행망 미연결','연결 구간 미도달','시설 도달·거주격자 미연결'],note:'격자–보행망 연결이 부족해 생활권 전체나 거주지 도달 여부를 확인하기 어려움'}
+];
+const poiGapGroup=value=>poiGapGroups.find(g=>g.sources.includes(value));
+const poiGapLabel=value=>poiGapGroup(value)?.label||value;
+const poiGapReason=value=>({'도달 공백':'전체 격자 미도달','공급 취약':'접근성 하위 25% 기준 미만','거주격자 미도달':'거주지에서 미도달','시설 도달':'일부 격자에서 도달','시설 도달·집계 인구 0':'도달 확인 · 집계 인구 0명','시설 도달·거주격자 미연결':'거주지 보행망 미연결','연결 구간 미도달':'일부 연결 · 연결 구간 미도달','보행망 미연결':'격자–보행망 연결 없음'})[value]||value;
+const poiGapNotes={'도달 공백':'모든 격자 중심이 보행망에 연결되었으나 어느 중심에서도 750m 안에 시설이 없음','공급 취약':'동일 위계 양수 G2SFCA 점수의 하위 25% 기준 미만','거주격자 미도달':'생활권 일부에서는 시설에 도달하지만, 분석 가능한 거주 격자에서는 도보 750m 이내 시설에 도달하지 못한 상태','시설 도달':'생활권 안 하나 이상의 격자 중심에서 750m 안에 시설 도달','시설 도달·집계 인구 0':'시설 도달은 확인되었으나 자료상 추정 거주인구는 0명. 실제 거주자가 없다고 단정하는 표시는 아님','시설 도달·거주격자 미연결':'시설 도달은 확인되었으나 거주 격자는 보행망에 미연결','연결 구간 미도달':'일부 격자 중심만 연결되었고 연결 구간에서 시설 도달이 확인되지 않음','보행망 미연결':'보행망에 연결된 격자 중심이 없어 도달 여부 판정 불가'};
 const poiCountColors=['#e1e3e4','#d5e7df','#acd2c1','#84b7a6','#62998e','#467d79'];
 function poiBand(v){return v===null||v===undefined?-1:v===0?0:v<=5?1:v<=20?2:v<=100?3:v<=500?4:5}
-function poiColor(c){return poiView==='points'?poiTierColors[c.tier]:poiView==='gap'?poiData.gap_legend.find(r=>r.label===c.gaps[poiTier])?.color||'#ddd':poiCountColors[poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier])]||'#c8cbd0'}
+function poiColor(c){return poiView==='points'?poiTierColors[c.tier]:poiView==='gap'?poiGapGroup(c.gaps[poiTier])?.color||'#ddd':poiCountColors[poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier])]||'#c8cbd0'}
 function poiValue(c){return poiView==='points'?c.tier:poiView==='gap'?poiGapLabel(c.gaps[poiTier]):numberText(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier],poiMeasure==='count'?0:1)}
 function poiStyle(id){
  const c=byId.get(id),dim=selected!==null&&selected!==id,sel=selected===id;
@@ -56,7 +64,7 @@ function renderPoiList(){
  if(!poiData||!current)return;const q=$('search').value.trim().toLowerCase();
  const rows=current.communities.filter(c=>!q||c.name.toLowerCase().includes(q)||(poiView==='points'?c.comm||'':c.id).includes(q));
  if(poiView==='communities')rows.sort((a,b)=>(+(poiMeasure==='count'?b.counts[poiTier]:b.per1000[poiTier])||0)-(+(poiMeasure==='count'?a.counts[poiTier]:a.per1000[poiTier])||0));
- if(poiView==='gap')rows.sort((a,b)=>poiData.gap_legend.findIndex(r=>r.label===a.gaps[poiTier])-poiData.gap_legend.findIndex(r=>r.label===b.gaps[poiTier])||b.population-a.population);
+ if(poiView==='gap')rows.sort((a,b)=>poiGapGroups.indexOf(poiGapGroup(a.gaps[poiTier]))-poiGapGroups.indexOf(poiGapGroup(b.gaps[poiTier]))||b.population-a.population);
  $('count').textContent=numberText(rows.length)+(poiView==='points'?'개 시설':'개 생활권');
  $('listValueHeading').textContent=poiView==='points'?'위계':poiView==='gap'?'공백 유형':poiMeasure==='count'?'개':'개/천 명';
  $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">${esc(c.name)}${poiView==='points'?'':` <small>· ${esc(c.id)}</small>`}</span><small title="${esc(poiValue(c))}">${esc(poiValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
@@ -64,11 +72,11 @@ function renderPoiList(){
 function renderPoiLegend(){
  let rows;
  if(poiView==='points')rows=Object.entries(poiTierColors).filter(([label])=>poiTier==='전체'||label===poiTier).map(([label,color])=>({label,color}));
- else if(poiView==='gap')rows=poiData.gap_legend;
+ else if(poiView==='gap')rows=poiGapGroups;
  else rows=['0','1–5','6–20','21–100','101–500','500 초과'].map((label,i)=>({label:poiMeasure==='count'?(i===5?'500개 초과':label+'개'):['0','0 초과–5','5 초과–20','20 초과–100','100 초과–500','500 초과'][i]+'개/천 명',color:poiCountColors[i]}));
  const counts=rows.map(()=>0);
- current.communities.forEach(c=>{const i=poiView==='points'?rows.findIndex(r=>r.label===c.tier):poiView==='gap'?rows.findIndex(r=>r.label===c.gaps[poiTier]):poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier]);if(i>=0)counts[i]++});
- $('analysisLegend').innerHTML=rows.map((r,i)=>`<div class="legend-row" title="${esc(poiView==='gap'?poiGapNotes[r.label]||'':r.label)}"><i style="background:${r.color}"></i><span>${esc(poiView==='gap'?poiGapLabel(r.label):r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('');
+ current.communities.forEach(c=>{const i=poiView==='points'?rows.findIndex(r=>r.label===c.tier):poiView==='gap'?rows.findIndex(r=>r.label===poiGapLabel(c.gaps[poiTier])):poiBand(poiMeasure==='count'?c.counts[poiTier]:c.per1000[poiTier]);if(i>=0)counts[i]++});
+ $('analysisLegend').innerHTML=rows.map((r,i)=>`<div class="legend-row" title="${esc(poiView==='gap'?r.note||'':r.label)}"><i style="background:${r.color}"></i><span>${esc(poiView==='gap'?poiGapLabel(r.label):r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('');
  if(poiView==='communities'){
   const fullLegend=$('analysisLegend').innerHTML;
   $('analysisLegend').innerHTML=`<div class="legend-ramp">${rows.map(r=>`<i style="background:${r.color}" title="${esc(r.label)}"></i>`).join('')}</div><div class="legend-ends"><span>${esc(rows[0].label)}</span><span>${esc(rows.at(-1).label)}</span></div><details class="legend-details"><summary>범례</summary>${fullLegend}</details>`;
@@ -78,11 +86,11 @@ function renderPoiLegend(){
 }
 function updatePoiInfo(){
  if(!poiData||!current)return;
- const point=poiView==='points',labels=point?['표시 시설 수','생활권 연결 시설','생활권 미연결 시설']:poiView==='gap'?['생활권 수','공급 없음','공급 취약']:['생활권 수','표시 POI 수','추정 거주인구'];
+ const point=poiView==='points',labels=point?['표시 시설 수','생활권 연결 시설','생활권 미연결 시설']:poiView==='gap'?['생활권 수','접근 공백','확인 필요']:['생활권 수','표시 POI 수','추정 거주인구'];
  document.querySelectorAll('.data-totals dt').forEach((el,i)=>el.textContent=labels[i]);
  $('totalC').textContent=numberText(current.communities.length);
- $('totalG').textContent=numberText(point?current.communities.filter(c=>c.comm).length:poiView==='gap'?current.communities.filter(c=>c.gaps[poiTier]==='도달 공백').length:current.communities.reduce((n,c)=>n+c.counts[poiTier],0));
- $('totalA').textContent=numberText(point?current.communities.filter(c=>!c.comm).length:poiView==='gap'?current.communities.filter(c=>c.gaps[poiTier]==='공급 취약').length:current.communities.reduce((n,c)=>n+c.population,0));
+ $('totalG').textContent=numberText(point?current.communities.filter(c=>c.comm).length:poiView==='gap'?current.communities.filter(c=>poiGapLabel(c.gaps[poiTier])==='접근 공백').length:current.communities.reduce((n,c)=>n+c.counts[poiTier],0));
+ $('totalA').textContent=numberText(point?current.communities.filter(c=>!c.comm).length:poiView==='gap'?current.communities.filter(c=>poiGapLabel(c.gaps[poiTier])==='확인 필요').length:current.communities.reduce((n,c)=>n+c.population,0));
 }
 function inspectPoi(id,zoom=false){
  const c=byId.get(id);if(!c)return;selected=id;analysisSelected=null;hover=null;detailRev++;
@@ -94,6 +102,7 @@ function inspectPoi(id,zoom=false){
  else{
   content=`${poiView==='gap'?`<div class="poi-status" title="${esc(poiGapNotes[c.gaps[poiTier]]||'')}" style="--poi-color:${c.color}">${esc(poiGapLabel(c.gaps[poiTier]))}</div>`:''}<div class="analysis-metrics">${smallMetric(numberText(c.population),'추정 거주인구 · 명')}${smallMetric(numberText(c.counts[poiTier]),(poiTier==='전체'?'전체':poiTier)+' POI · 개')}${smallMetric(numberText(c.per1000[poiTier],1),'인구 천 명당 POI')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}</div><div class="section-label">${poiView==='gap'?'위계별 공백 유형':'위계별 POI'}</div><div class="poi-facts">${(poiView==='gap'?poiData.tiers:[...poiData.tiers,'미분류']).map(t=>`<div class="${t===poiTier?'current-tier':''}"><span>${esc(t)}</span><b>${esc(poiView==='gap'?poiGapLabel(c.gaps[t]):numberText(c.counts[t])+'개')}</b></div>`).join('')}</div>`;
  }
+ if(poiView==='gap')content+=`<div class="section-label">세부 상태</div><div class="poi-facts"><div title="${esc(poiGapNotes[c.gaps[poiTier]]||'')}"><span>${esc(poiTier)}</span><b>${esc(poiGapReason(c.gaps[poiTier]))}</b></div></div>`;
  if(poiView==='communities'){
   const source=poiData.communities[c.id];
   content=`${poiSector?`<div class="poi-status" style="--poi-color:${c.color}">${esc(poiSector)}</div>`:''}${content}<div class="section-label">분야별 POI</div><div class="poi-facts">${poiData.sectors.map(sec=>`<div class="${sec===poiSector?'current-tier':''}"><span>${esc(sec)}</span><b>${numberText(poiMeasure==='count'?source.sectors[sec].counts[poiTier]:source.sectors[sec].per1000[poiTier],poiMeasure==='count'?0:1)}${poiMeasure==='count'?'개':'개/천 명'}</b></div>`).join('')}</div>`;
