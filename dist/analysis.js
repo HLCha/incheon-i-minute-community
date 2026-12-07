@@ -1,6 +1,6 @@
 const analysisResources=new Map();let analysisData=null,analysisSelected=null;
 function analysisResource(name){
- if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v=16').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
+ if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v=22').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
  return analysisResources.get(name);
 }
 const numberText=(n,digits=0)=>n===null||n===undefined||!Number.isFinite(+n)?'—':(+n).toLocaleString('ko-KR',{maximumFractionDigits:digits});
