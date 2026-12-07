@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), periods=[['WD_Day','평일 · 주간','
 const map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:7,maxZoom:18}).setView([37.49,126.61],11);
 
 const light=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap 기여자',maxZoom:19});light.addTo(map);map.getPane('tilePane').classList.add('light-tiles');
-let view='square';let focusLayer=null,displayGeometry=null;const geometryCache=new Map();
+let view='hex';let focusLayer=null,displayGeometry=null;const geometryCache=new Map();
 let scenario='Walk15',period='WD_Day',grid,current,layer,selected=null,hover=null,byId=new Map(),paths=new Map(),allowed=new Set(),revision=0,detailRev=0;const cache=new Map();
 const fmt=n=>Number(n).toLocaleString('ko-KR'),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function getData(s,p){let k=s+'_'+p;if(!cache.has(k))cache.set(k,fetch('data/'+k+'.json').then(r=>{if(!r.ok)throw Error('데이터를 불러오지 못했습니다.');return r.json()}));return cache.get(k)}

@@ -167,7 +167,7 @@ $('districtToggle').onclick=()=>{districtsEnabled=!districtsEnabled;updateDistri
 $('districtLabels').onclick=()=>{districtNamesEnabled=!districtNamesEnabled;updateDistrictDisplay()};
 map.on('zoomend moveend resize',updateDistrictDisplay);
 analysisResource('districts').then(data=>{
- districtLayer=L.geoJSON(data,{pane:'districts',interactive:false,style:{color:'#545c68',weight:.85,opacity:.62,fill:false}});
+ districtLayer=L.geoJSON(data,{pane:'districts',interactive:false,style:{color:'#7c858d',weight:.65,opacity:.30,fill:false}});
  districtMarkers=data.features.map(f=>({width:Math.max(35,f.properties.name.length*11),marker:L.marker(f.properties.label,{pane:'districtNames',interactive:false,icon:L.divIcon({className:'district-name',html:esc(f.properties.name),iconSize:[90,20],iconAnchor:[45,10]})})}));
  districtLabelLayer=L.layerGroup();
  updateDistrictDisplay();

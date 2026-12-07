@@ -15,7 +15,7 @@
 <section class="menu-section" id="poiSection" hidden><h2 class="menu-heading">POI별 공백 분석</h2><div class="poi-views" id="poiViews"><button class="active" data-poi-view="points">시설 위계</button><button data-poi-view="communities">생활권별 POI</button><button data-poi-view="gap">시설 공백</button></div><div class="seg poi-tiers" id="poiTiers"><button data-poi-tier="전체" id="poiTierAll">전체</button><button class="active" data-poi-tier="저차">저차</button><button data-poi-tier="중차">중차</button><button data-poi-tier="고차">고차</button><button data-poi-tier="미분류" id="poiTierUnknown">미분류</button></div><div class="controlrow" id="poiSectorRow"><label for="poiSector">분야</label><select id="poiSector"><option value="">전체 분야</option></select></div><div class="seg" id="poiMeasure" hidden><button class="active" data-poi-measure="count">시설 수</button><button data-poi-measure="per1000">인구 천 명당</button></div></section>
 <div id="analysisLegend" class="analysis-legend" hidden></div>
  <section class="menu-section" id="displaySection"><h2 class="menu-heading" id="displayHeading"><span class="menu-icon" aria-hidden="true">▦</span>지도 표현</h2>
-  <div class="seg" id="views"><button class="active" data-view="square">사각 그리드</button><button data-view="hex">육각 그리드</button></div>
+  <div class="seg" id="views"><button class="active" data-view="hex">육각 그리드</button><button data-view="square">사각 그리드</button></div>
   <details class="display-settings"><summary>지도 세부 설정<span class="chevron" aria-hidden="true"></span></summary><div class="settings-body">
    <div class="controlrow"><label for="basemap">배경지도</label><select id="basemap"><option value="light">옅은 지도</option><option value="street">일반 지도</option><option value="none">없음</option></select></div>
    <div class="controlrow"><label for="baseOpacity">배경 농도</label><input id="baseOpacity" type="range" min="5" max="60" value="23"></div>
@@ -30,4 +30,4 @@
 <div class="maptools glass"><button id="home" title="도심·영종 보기" aria-label="도심·영종 보기">⌂</button><button id="full" title="전체 범위" aria-label="전체 범위">⛶</button><span></span><button id="zoomIn" aria-label="확대">＋</button><button id="zoomOut" aria-label="축소">−</button></div>
 <div id="loading"><span></span>공간 데이터 불러오는 중</div>
 <dialog id="about" class="data-dialog"><button id="closeAbout" class="dialog-close" aria-label="닫기">×</button><h2>자료 안내</h2><dl class="data-totals"><div><dt>커뮤니티 수</dt><dd id="totalC">—</dd></div><div><dt>원본 격자 수</dt><dd id="totalG">—</dd></div><div><dt>표시 면적</dt><dd id="totalA">—</dd></div></dl></dialog>
-<script src="vendor/leaflet.js"></script><script src="app.js?v=15"></script><script src="analysis.js?v=16"></script><script src="poi.js?v=18"></script><script>configureAnalysisControls();</script></body></html>
+<script src="vendor/leaflet.js"></script><script src="app.js?v=20"></script><script src="analysis.js?v=20"></script><script src="poi.js?v=18"></script><script>configureAnalysisControls();</script></body></html>
