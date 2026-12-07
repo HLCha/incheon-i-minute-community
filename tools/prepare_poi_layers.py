@@ -1,6 +1,6 @@
 """Prepare the three supplied POI results for the public map, without contacts."""
 from pathlib import Path
-import argparse, json, sqlite3, hashlib, xml.etree.ElementTree as ET
+import argparse, json, sqlite3, hashlib, collections, xml.etree.ElementTree as ET
 import geopandas as gpd
 import pandas as pd
 
@@ -31,7 +31,7 @@ def clean(v):
 def write(name,data):
     (out/name).write_text(json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':')),encoding='utf8')
 
-records = {id: {'counts':{}, 'per1000':{}, 'gaps':{}, 'population':None} for id in ids}
+records = {id: {'counts':{}, 'per1000':{}, 'gaps':{}, 'population':None} for id in sorted(ids)}
 for _,r in counts.iterrows():
     c=records[r['생활권_ID']];tier=r['시설위계']
     c['counts'][tier]=int(r['POI수']);c['per1000'][tier]=clean(r['인구천명당_POI수'])
@@ -55,6 +55,22 @@ for _,r in poi.iterrows():
     comm=str(r.comm_id) if pd.notna(r.comm_id) and str(r.comm_id) else None
     assert comm is None or comm in ids
     points.append({'type':'Feature','geometry':{'type':'Point','coordinates':[round(r.geometry.x,6),round(r.geometry.y,6)]},'properties':{'id':'p'+str(r.source_fid)+'_'+str(len(points)), 'name':clean(r['장소명']) or '이름 없음','tier':tier,'sector':clean(r.sector),'subtype':clean(r.facility_subtype),'status':clean(r['위계_판정상태']),'comm':comm}})
+# Aggregate the published facility rows by community, sector, and assigned tier.
+sectors=sorted(poi.sector.unique())
+cross=collections.Counter((f['properties']['comm'],f['properties']['sector'],f['properties']['tier']) for f in points if f['properties']['comm'])
+all_tiers=['전체',*tiers,'미분류']
+for id,c in records.items():
+    c['sectors']={}
+    for sector in sectors:
+        values={t:cross[(id,sector,t)] for t in [*tiers,'미분류']}
+        values['전체']=sum(values.values())
+        c['sectors'][sector]={'counts':values,'per1000':{t:n/c['population']*1000 if c['population']>0 else None for t,n in values.items()}}
+    for t in tiers:
+        assert sum(c['sectors'][sec]['counts'][t] for sec in sectors)==c['counts'][t],(id,t)
+    for t in ['미분류','전체']:
+        c['counts'][t]=sum(c['sectors'][sec]['counts'][t] for sec in sectors)
+        c['per1000'][t]=c['counts'][t]/c['population']*1000 if c['population']>0 else None
+assert sum(c['counts']['전체'] for c in records.values())==sum(bool(f['properties']['comm']) for f in points)
 write('poi_points.json',{'type':'FeatureCollection','features':points})
-write('poi_summary.json',{'communities':records,'tiers':tiers,'gap_legend':legend,'sectors':sorted(poi.sector.unique()),'totals':{'points':len(points),'communities':len(ids)},'provenance':{'source_files':[{'name':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files],'geometry_matches_profiles':True,'gap_distance_m':750,'supply_weakness':'positive G2SFCA below within-tier 25th percentile','source_rows_not_deduplicated':True}})
+write('poi_summary.json',{'communities':records,'tiers':tiers,'gap_legend':legend,'sectors':sectors,'totals':{'points':len(points),'communities':len(ids)},'provenance':{'source_files':[{'name':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files],'geometry_matches_profiles':True,'gap_distance_m':750,'supply_weakness':'positive G2SFCA below within-tier 25th percentile','source_rows_not_deduplicated':True}})
 print(json.dumps({'points':len(points),'communities':len(ids),'gap_rows':len(gaps),'count_rows':len(counts),'bytes':sum((out/n).stat().st_size for n in ['poi_points.json','poi_summary.json'])}))
