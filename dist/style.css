@@ -181,3 +181,12 @@ body:not([data-analysis=community]) #displayHeading{margin-bottom:12px}
 body[data-analysis="poi"] .controls{overflow-y:auto;scrollbar-width:thin}body[data-analysis="poi"] .poi-views{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:12px}body[data-analysis="poi"] .poi-views button{padding:10px 4px;min-height:50px;text-align:center;font-size:10px;line-height:1.7;word-break:keep-all}body[data-analysis="poi"] .analysis-legend{max-height:162px;margin-bottom:5px;padding-bottom:6px}body[data-analysis="poi"] .legend-row{min-height:25px}body[data-analysis="poi"] .community-section{min-height:170px}body[data-analysis="poi"] .sidebar-footer{flex-shrink:0;position:sticky;bottom:0}
 
 body[data-analysis="poi"] #poiSection>.menu-heading{display:none}body[data-analysis="poi"] .community-section{min-height:120px}
+
+/* 캡처용 방위표시와 실제 축척을 같은 줄로 배치합니다. */
+.map-reference{display:flex;align-items:center;gap:22px;margin:0 86px 22px 0!important;padding:12px 20px 12px 14px;border:1px solid #ffffffa6;border-radius:16px;background:#ffffff8c;backdrop-filter:blur(12px);color:#50545a;pointer-events:none}
+.map-reference .atlas-scale{margin:0!important;min-width:0;height:28px;filter:none}
+.map-north{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;line-height:1;font-weight:600}
+.map-north svg{display:block;width:17px;height:24px}
+body[data-analysis="poi"] .poi-views{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-analysis="poi"] .poi-views button{min-height:38px}
+@media(max-width:850px){.map-reference{margin-right:65px!important;gap:16px;padding:9px 16px 9px 10px}}
