@@ -1,149 +1,71 @@
 const analysisResources=new Map();let analysisData=null,analysisSelected=null;
 function analysisResource(name){
- if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v='+(name==='poi_summary'?'23':'22')).then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));
- return analysisResources.get(name);
+ if(!analysisResources.has(name))analysisResources.set(name,fetch('data/analysis/'+name+'.json?v=24').then(r=>{if(!r.ok)throw Error('분석 자료를 불러오지 못했습니다.');return r.json()}).catch(e=>{analysisResources.delete(name);throw e}));return analysisResources.get(name);
 }
 const numberText=(n,digits=0)=>n===null||n===undefined||!Number.isFinite(+n)?'—':(+n).toLocaleString('ko-KR',{maximumFractionDigits:digits});
 function analysisClass(c){
- const key=analysisMode==='core'?'core':metric,rows=analysisData.legends[key];
- if(key==='core')return c.is_core===1?0:1;
+ const key=analysisMode==='core'?'core':metric;if(key==='community')return -1;
+ const rows=analysisData.legends[key];if(key==='core')return c.is_core?0:1;
  if(key==='population')return rows.findIndex(r=>r.value===c.pop_band);
  if(key==='area')return rows.findIndex(r=>r.value===c.area_band);
- if(key==='admin')return rows.findIndex(r=>(r.value||r.label)===c.admin_type);
- if(c.density===null)return -1;
- return c.density===0?0:c.density<100?1:c.density<1000?2:c.density<5000?3:c.density<10000?4:c.density<20000?5:6;
+ return c.density===null?-1:c.density===0?0:c.density<100?1:c.density<1000?2:c.density<5000?3:c.density<10000?4:c.density<20000?5:6;
 }
-function analysisColor(c){const rows=analysisData.legends[analysisMode==='core'?'core':metric];return rows[analysisClass(c)]?.color||'#dce1e4'}
-function analysisStyle(id,status){
- const c=byId.get(id),visible=allowed.has(id),sel=id===selected,hov=id===hover,dim=selected!==null&&!sel;
- const isHex=analysisMode==='core'&&coreView==='hex';
- const color=c?.color||'#dce1e4';
- let opacity=+$('opacity').value/100;
- if(analysisMode==='core'&&!c?.is_core)opacity=.26;
- if(dim)opacity*=.48;
- if(hov&&!dim)opacity=Math.min(.95,opacity+.14);
- if(sel)opacity=.92;
- return {fillColor:color,fillOpacity:visible?opacity:0,color:'#fff',weight:visible?(sel?1.4:isHex?.16:.65):0,opacity:visible?(dim?.5:.9):0};
+function analysisColor(c){return analysisMode==='population'&&metric==='community'?c.color:analysisData.legends[analysisMode==='core'?'core':metric][analysisClass(c)]?.color||'#dce1e4'}
+function analysisStyle(id){
+ const c=byId.get(id),sel=id===selected,dim=selected!==null&&!sel;
+ let opacity=+$('opacity').value/100;if(analysisMode==='core'&&!c?.is_core)opacity=.26;
+ if(dim)opacity*=.48;if(id===hover&&!dim)opacity=Math.min(.95,opacity+.14);if(sel)opacity=.92;
+ return {fillColor:c?.color||'#ddd',fillOpacity:opacity,color:'#fff',weight:sel?1.4:analysisMode==='core'&&coreView==='hex'?.16:.65,opacity:dim?.5:.9};
 }
-function analysisValue(c){
- if(analysisMode==='core')return c.is_core?'핵심':'그 외';
- if(metric==='population')return numberText(c.population);
- if(metric==='area')return numberText(c.area,2);
- if(metric==='density')return numberText(c.density);
- return numberText(c.admin_coverage*100,2)+'%';
-}
-function analysisSort(a,b){
- if(analysisMode==='core')return b.is_core-a.is_core||b.core_share-a.core_share||b.area-a.area;
- return (b[metric==='admin'?'admin_coverage':metric]??-1)-(a[metric==='admin'?'admin_coverage':metric]??-1)||b.area-a.area;
-}
+function analysisValue(c){return analysisMode==='core'?(c.is_core?'핵심':'그 외'):metric==='area'?numberText(c.area,2):metric==='density'?numberText(c.density):numberText(c.population)}
 function renderAnalysisList(){
- if(!current)return;
- const q=$('search').value.trim().toLowerCase();
- const rows=current.communities.filter(c=>!q||String(c.id).includes(q)||c.name.toLowerCase().includes(q)).sort(analysisSort);
- $('count').textContent=numberText(rows.length)+'개 생활권';
- $('listValueHeading').textContent=analysisMode==='core'?'판정':({population:'명',area:'㎢',density:'명/㎢',admin:'행정동 포함률'})[metric];
- $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">${esc(c.name)} <small>· ${esc(c.id)}</small></span><small>${esc(analysisValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
+ if(!current)return;const q=$('search').value.trim().toLowerCase();
+ const rows=current.communities.filter(c=>!q||c.id.includes(q)||c.admins.some(d=>d.name.toLowerCase().includes(q))).sort((a,b)=>analysisMode==='core'?b.is_core-a.is_core||b.population-a.population:(b[metric==='community'?'population':metric]??-1)-(a[metric==='community'?'population':metric]??-1));
+ $('count').textContent=numberText(rows.length)+'개 생활권';$('listValueHeading').textContent=analysisMode==='core'?'판정':metric==='area'?'㎢':metric==='density'?'명/㎢':'명';
+ $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">생활권 ${esc(c.id)}</span><small>${esc(analysisValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
 }
 function renderAnalysisLegend(){
- if(!analysisData)return;
- const key=analysisMode==='core'?'core':metric;
- const rows=analysisData.legends[key];
- const counts=rows.map(()=>0);
- if(key==='core_hex'){
-  displayGeometry.features.forEach(f=>counts[f.properties.s]++);
- }else current.communities.forEach(c=>{const i=analysisClass(c);if(i>=0)counts[i]++});
- const detailed=rows.length<=3;
- $('analysisLegend').innerHTML=detailed?rows.map((r,i)=>`<div class="legend-row"><i style="background:${r.color}"></i><span>${esc(r.label)}</span><small>${numberText(counts[i])}</small></div>`).join(''):
- `<div class="legend-ramp">${rows.map((r,i)=>`<i style="background:${r.color}" title="${esc(r.label)} · ${numberText(counts[i])}개 생활권"></i>`).join('')}</div><div class="legend-ends"><span>${esc(rows[0].label)}</span><span>${esc(rows.at(-1).label)}</span></div><details class="legend-details"><summary>범례</summary>${rows.map((r,i)=>`<div class="legend-row"><i style="background:${r.color}"></i><span>${esc(r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('')}</details>`;
+ const key=analysisMode==='core'?'core':metric;$('analysisLegend').hidden=key==='community';if(key==='community'){$('analysisLegend').innerHTML='';return;}
+ const rows=analysisData.legends[key],counts=rows.map(()=>0);current.communities.forEach(c=>{const i=analysisClass(c);if(i>=0)counts[i]++});
+ const full=rows.map((r,i)=>`<div class="legend-row"><i style="background:${r.color}"></i><span>${esc(r.label)}</span><small>${numberText(counts[i])}</small></div>`).join('');
+ $('analysisLegend').innerHTML=rows.length<=3?full:`<div class="legend-ramp">${rows.map(r=>`<i style="background:${r.color}" title="${esc(r.label)}"></i>`).join('')}</div><div class="legend-ends"><span>${esc(rows[0].label)}</span><span>${esc(rows.at(-1).label)}</span></div><details class="legend-details"><summary>범례</summary>${full}</details>`;
 }
 function updateAnalysisInfo(){
- if(!analysisData)return;
- const labels=document.querySelectorAll('.data-totals dt');
- if(analysisMode==='core'){
-  ['핵심생활권 수','소속 원본 격자 수','핵심생활권 면적'].forEach((s,i)=>labels[i].textContent=s);
-  $('totalC').textContent=numberText(analysisData.totals.core);
-  $('totalG').textContent=numberText(current.communities.filter(c=>c.is_core).reduce((n,c)=>n+c.n,0));
-  $('totalA').textContent=numberText(current.communities.filter(c=>c.is_core).reduce((n,c)=>n+c.area,0),1)+' ㎢';
- }else{
-  ['생활권 수','거주인구','표시 면적'].forEach((s,i)=>labels[i].textContent=s);
-  $('totalC').textContent=numberText(analysisData.totals.communities);
-  $('totalG').textContent=numberText(analysisData.totals.population)+'명';
-  $('totalA').textContent=numberText(analysisData.totals.area,1)+' ㎢';
- }
+ if(!analysisData)return;const core=analysisMode==='core',rows=current.communities.filter(c=>!core||c.is_core);
+ document.querySelectorAll('.data-totals dt').forEach((el,i)=>el.textContent=(core?['핵심생활권 수','거주인구','면적']:['생활권 수','거주인구','면적'])[i]);
+ $('totalC').textContent=numberText(rows.length);$('totalG').textContent=numberText(rows.reduce((n,c)=>n+c.population,0))+'명';$('totalA').textContent=numberText(rows.reduce((n,c)=>n+c.area,0),1)+' ㎢';
+ const x=analysisData.comparison;
+ $('dataComparison').hidden=false;$('dataComparison').innerHTML=`<table class="comparison-table"><thead><tr><th></th><th>생활권</th><th>행정동</th></tr></thead><tbody><tr><th>개수</th><td>${numberText(x.community_count)}</td><td>${numberText(x.admin_count)}</td></tr><tr><th>면적 중앙값 · ㎢</th><td>${numberText(x.community_median_area,2)}</td><td>${numberText(x.admin_median_area,2)}</td></tr><tr><th>인구 중앙값 · 명</th><td>${numberText(x.community_median_population)}</td><td>${numberText(x.admin_median_population)}</td></tr></tbody></table><p class="note">인구 2024.10 · 행정동 2025.06<br>100m 격자 기반 추정 인구. 동 인구도 같은 자료로 계산.<br>떨어진 작은 영역을 제외한 v2 경계.</p>`;
 }
-function updateAnalysisFilter(){allowed=new Set(current.communities.map(c=>c.id));updateFocus();renderAnalysisList();renderAnalysisLegend();updateAnalysisInfo()}
 async function loadAnalysis(){
- const rev=++revision,mode=analysisMode,requestedCoreView=coreView;
- const previousSelected=selected!==null?String(selected):analysisSelected;
- detailRev++;$('detail').hidden=true;selected=null;hover=null;
- if(focusLayer){map.removeLayer(focusLayer);focusLayer=null}
- $('loading').style.display='flex';
+ const rev=++revision,mode=analysisMode,previous=selected===null?analysisSelected:String(selected);detailRev++;selected=null;hover=null;$('detail').hidden=true;if(focusLayer){map.removeLayer(focusLayer);focusLayer=null}$('loading').style.display='flex';
  try{
-  const [data,geometry]=await Promise.all([analysisResource('profiles'),analysisResource(mode==='core'?(requestedCoreView==='hex'?'core_hex':'core_communities'):'communities')]);
-  if(rev!==revision||analysisMode!==mode)return;
-  analysisData=data;displayGeometry=geometry;
-  current={communities:data.communities.map(c=>({...c,color:analysisColor(c)}))};
-  byId=new Map(current.communities.map(c=>[c.id,c]));allowed=new Set(byId.keys());paths=new Map();
-  if(layer)map.removeLayer(layer);
-  layer=L.geoJSON(geometry,{bubblingMouseEvents:false,style:f=>style(f.properties.id,f.properties.s),onEachFeature:(f,p)=>{
-   const id=f.properties.id;if(!paths.has(id))paths.set(id,[]);paths.get(id).push(p);
-   p.on({mouseover:e=>{
-    const old=hover;hover=id;repaint(old);repaint(id);const c=byId.get(id);
-    const metricText=mode==='core'?(c.is_core?'핵심생활권':'그 외 생활권'):analysisValue(c)+' '+({population:'명',area:'㎢',density:'명/㎢',admin:''})[metric];
-    p.bindTooltip(`<b>${esc(c.name)} · ${esc(id)}</b><small>${esc(metricText)}</small>`,{sticky:true}).openTooltip(e.latlng);
-   },mouseout:()=>{const old=hover;hover=null;repaint(old);p.closeTooltip()},click:()=>selected===id?clearSelection():inspectAnalysis(id,false)});
-  }}).addTo(map);
-  updateAnalysisFilter();$('loading').style.display='none';
-  if(previousSelected&&byId.has(previousSelected))inspectAnalysis(previousSelected,false);
+  const [data,geometry]=await Promise.all([analysisResource('profiles_v2'),analysisResource(mode==='core'&&coreView==='hex'?'core_hex_v2':'communities_v2')]);if(rev!==revision||mode!==analysisMode)return;
+  analysisData=data;displayGeometry=geometry;current={communities:data.communities.map(c=>({...c,color:analysisColor(c)}))};byId=new Map(current.communities.map(c=>[c.id,c]));allowed=new Set(byId.keys());paths=new Map();if(layer)map.removeLayer(layer);
+  layer=L.geoJSON(geometry,{bubblingMouseEvents:false,style:f=>analysisStyle(f.properties.id),onEachFeature:(f,p)=>{
+   const id=f.properties.id;if(!paths.has(id))paths.set(id,[]);paths.get(id).push(p);p.on({mouseover:e=>{const old=hover;hover=id;repaint(old);repaint(id);const c=byId.get(id);p.bindTooltip(`<b>생활권 ${esc(id)}</b><small>${numberText(c.population)}명 · ${numberText(c.area,2)}㎢</small>`,{sticky:true}).openTooltip(e.latlng)},mouseout:()=>{const old=hover;hover=null;repaint(old);p.closeTooltip()},click:()=>selected===id?clearSelection():inspectAnalysis(id,false)});
+  }}).addTo(map);renderAnalysisList();renderAnalysisLegend();$('loading').style.display='none';if(previous&&byId.has(previous))inspectAnalysis(previous,false);
  }catch(e){if(rev===revision)$('loading').textContent=e.message}
 }
 function smallMetric(value,label){return `<div><b>${value}</b><small>${label}</small></div>`}
 function ratioRow(label,value,color){return `<div class="barrow"><div class="labels"><span>${esc(label)}</span><span>${numberText(value*100,1)}%</span></div><div class="track"><i style="width:${Math.max(0,Math.min(100,(value||0)*100))}%;background:${color}"></i></div></div>`}
 function inspectAnalysis(id,zoom=false){
- const c=byId.get(String(id));if(!c)return;
- selected=c.id;analysisSelected=c.id;hover=null;detailRev++;updateFocus();renderAnalysisList();
- $('detail').hidden=false;
+ const c=byId.get(String(id));if(!c)return;selected=c.id;analysisSelected=c.id;hover=null;detailRev++;updateFocus();renderAnalysisList();$('detail').hidden=false;
  if(zoom){const b=c.bounds;map.stop();map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{paddingTopLeft:[innerWidth>850?330:30,130],paddingBottomRight:[innerWidth>850?340:30,innerWidth>850?110:370],maxZoom:12,animate:false})}
- let content;
- if(analysisMode==='population'){
-  content=`<div class="analysis-metrics">${smallMetric(numberText(c.population),'거주인구 · 명')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}${smallMetric(numberText(c.density),'인구밀도 · 명/㎢')}${smallMetric(numberText(c.n),'원본 격자')}</div><div class="section-label">행정구역</div>${ratioRow('대표 동 · '+c.name,c.admin_share,c.color)}${ratioRow('전체 행정동 포함률',c.admin_coverage,c.color)}`;
- }else{
-  content=`<div class="core-status ${c.is_core?'is-core':''}" title="주중 09–18시 공개 통행값 기준">${c.is_core?'핵심생활권':'그 외 생활권'}</div><div class="analysis-metrics">${smallMetric(numberText(c.population),'거주인구 · 명')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}${smallMetric(numberText(c.core_n),'핵심 격자')}${smallMetric(numberText(c.median_distance),'집계 중앙거리 · m')}</div><div class="section-label">핵심 격자 비율</div>${ratioRow(numberText(c.core_n)+' / '+numberText(c.n)+'개',c.core_share,'#729f9b')}<div class="section-label">거리</div><div class="barrow"><div class="labels"><span>집계 평균거리</span><span>${numberText(c.mean_distance)} m</span></div></div>`;
- }
- $('detail').innerHTML=`<button class="close" id="closeDetail" aria-label="닫기">×</button><div class="tag"><i class="dot" style="display:inline-block;background:${c.color};margin-right:8px"></i>생활권 ${esc(c.id)}</div><h2>${esc(c.name)}</h2>${content}`;
- $('closeDetail').onclick=()=>{analysisSelected=null;clearSelection()};
+ const share=value=>value===null?'—':value>0&&value<.001?'0.1% 미만':numberText(value*100,1)+'%';
+ const admins=c.admins.map(d=>`<tr><td>${esc(d.name)}</td><td>${numberText(d.population)}</td><td title="${numberText(d.total_population)}명 중 ${numberText(d.population)}명">${share(d.share)}</td></tr>`).join('');
+ $('detail').innerHTML=`<button class="close" id="closeDetail" aria-label="닫기">×</button>${analysisMode==='core'?`<div class="tag">${c.is_core?'핵심생활권':'그 외 생활권'}</div>`:''}<h2>생활권 ${esc(c.id)}</h2><div class="analysis-metrics community-metrics">${smallMetric(numberText(c.population),'거주인구 · 명')}${smallMetric(numberText(c.area,2),'면적 · ㎢')}${smallMetric(numberText(c.density),'인구밀도 · 명/㎢')}</div><div class="section-label">구성 행정동</div><table class="admin-table"><thead><tr><th>행정동</th><th>포함 인구</th><th title="해당 행정동 전체 추정 인구 중 이 생활권에 포함된 비율">동 인구 중</th></tr></thead><tbody>${admins}${c.outside_admin_population>=.5?`<tr><td>경계 밖</td><td>${numberText(c.outside_admin_population)}</td><td>—</td></tr>`:''}</tbody></table>`;
+ $('closeDetail').onclick=clearSelection;
 }
 function configureAnalysisControls(){
- document.body.dataset.analysis=analysisMode;
- $('scenarioSection').hidden=analysisMode!=='community';$('periodSection').hidden=analysisMode!=='community';
- $('populationSection').hidden=analysisMode!=='population';$('coreSection').hidden=analysisMode!=='core';
- $('analysisLegend').hidden=analysisMode==='community';$('views').hidden=analysisMode!=='community';$('minimumRow').hidden=analysisMode!=='community';
- $('displayHeading').innerHTML='<span class="menu-icon" aria-hidden="true">▦</span>'+(analysisMode==='community'?'지도 표현':'지도 설정');
- $('listHeading').innerHTML='<span class="menu-icon" aria-hidden="true">⌕</span>'+(analysisMode==='community'?'커뮤니티':'생활권');
- $('search').placeholder=analysisMode==='community'?'동 이름 또는 커뮤니티 번호':'동 이름 또는 생활권 번호';
- if(analysisMode==='community'){
-  $('listValueHeading').textContent='격자 수';
-  document.querySelectorAll('.data-totals dt').forEach((el,i)=>el.textContent=['커뮤니티 수','원본 격자 수','표시 면적'][i]);
- }
- configurePoi();
+ document.body.dataset.analysis=analysisMode;$('populationSection').hidden=analysisMode!=='population';$('coreSection').hidden=analysisMode!=='core';$('analysisLegend').hidden=analysisMode==='population'&&metric==='community';
+ $('dataComparison').hidden=analysisMode==='poi';$('listHeading').textContent='생활권';$('search').placeholder='행정동 또는 생활권 번호';configurePoi();
  document.querySelectorAll('#analysisTabs button').forEach(b=>{const active=b.dataset.analysis===analysisMode;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});
 }
-$('analysisTabs').onclick=e=>{
- const button=e.target.closest('[data-analysis]');if(!button||button.dataset.analysis===analysisMode)return;
- const next=button.dataset.analysis;
- if(['community','poi'].includes(analysisMode)||['community','poi'].includes(next)){analysisSelected=null;selected=null}else analysisSelected=selected===null?analysisSelected:String(selected);
- analysisMode=next;hover=null;selected=analysisSelected;
- $('search').value='';configureAnalysisControls();load();
-};
-$('analysisTabs').onkeydown=e=>{
- if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
- const buttons=[...document.querySelectorAll('#analysisTabs button')],i=buttons.indexOf(e.target);if(i<0)return;e.preventDefault();
- buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length].focus();
- document.activeElement.click();
-};
+$('analysisTabs').onclick=e=>{const b=e.target.closest('[data-analysis]');if(!b||b.dataset.analysis===analysisMode)return;const next=b.dataset.analysis;if(analysisMode==='poi'||next==='poi'){analysisSelected=null;selected=null}else analysisSelected=selected;analysisMode=next;selected=analysisSelected;hover=null;$('search').value='';configureAnalysisControls();load()};
+$('analysisTabs').onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const buttons=[...document.querySelectorAll('#analysisTabs button')],i=buttons.indexOf(e.target);if(i<0)return;e.preventDefault();const next=buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length];next.focus();next.click()};
 $('metrics').onclick=e=>{const b=e.target.closest('[data-metric]');if(!b||b.dataset.metric===metric)return;metric=b.dataset.metric;selectButton('#metrics',metric,'metric');loadAnalysis()};
 $('coreViews').onclick=e=>{const b=e.target.closest('[data-core-view]');if(!b||b.dataset.coreView===coreView)return;coreView=b.dataset.coreView;selectButton('#coreViews',coreView,'coreView');loadAnalysis()};
-
 let districtLayer=null,districtLabelLayer=null,districtMarkers=[],districtsEnabled=true,districtNamesEnabled=false;
 map.createPane('districts');map.getPane('districts').style.zIndex=450;map.getPane('districts').style.pointerEvents='none';
 map.createPane('districtNames');map.getPane('districtNames').style.zIndex=460;map.getPane('districtNames').style.pointerEvents='none';
