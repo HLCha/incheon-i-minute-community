@@ -1,4 +1,4 @@
-let analysisMode='population',metric='community',coreView='community',scenario='Walk15',period='WD_Day';
+let analysisMode='population',metric='community',coreView='community',scenario='Walk15',period='WD_Day',communityView='hex';
 const $=id=>document.getElementById(id);
 const map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:7,maxZoom:18}).setView([37.49,126.61],11);
 const light=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap 기여자',maxZoom:19}).addTo(map);
@@ -51,3 +51,5 @@ $('dayGroups').onclick=e=>{const b=e.target.closest('[data-group]');if(!b||b.dat
 $('periods').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===period)return;period=b.dataset.p;renderPeriods();scopeChanged()};
 $('dayGroups').onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const buttons=[...document.querySelectorAll('#dayGroups button')],i=buttons.indexOf(e.target);if(i<0)return;e.preventDefault();const b=buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length];b.focus();b.click()};
 renderPeriods();
+
+$("communityViews").onclick=e=>{const b=e.target.closest("[data-community-view]");if(!b||b.dataset.communityView===communityView)return;communityView=b.dataset.communityView;selectButton("#communityViews",communityView,"communityView");loadAnalysis()};

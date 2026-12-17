@@ -107,6 +107,9 @@ def main():
         regions.to_file(OUTPUT,layer=key,driver='GPKG',index=False)
         comparison=dict(templates['comparison']);comparison.update(community_count=len(rows),community_median_area=float(np.median([c['area']for c in rows])),community_median_population=float(np.median([c['population']for c in rows])))
         result={'communities':rows,'legends':templates['legends'],'comparison':comparison,'totals':{'communities':len(rows),'population':sum(c['population']for c in rows),'area':sum(c['area']for c in rows),'grids':len(members)},'provenance':{'source':key+'.gpkg','scenario':m['scenario'],'period':m['period'],'geometry_id_join':False,'source_sha256':hashlib.sha256((SOURCES/(key+'.gpkg')).read_bytes()).hexdigest(),'population_month':'202410','admin_date':'20250630','distance_scenarios_not_observed_modes':True}}
+        assignments=[None]*len(grid)
+        for r in members.itertuples():assignments[int(r.i)]=str(r.comm_id)
+        result['assignments']=assignments
         write(WEB/'analysis'/(key+'_profiles_v2.json'),result)
         write(WEB/'analysis'/(key+'_geometry_v2.json'),geometry(regions))
         verification.append({'key':key,'communities':len(rows),'original_grids':len(sources[key]),'kept_grids':len(members),'population':result['totals']['population']})
