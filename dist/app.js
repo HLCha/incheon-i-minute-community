@@ -1,7 +1,10 @@
 let analysisMode='population',metric='community',coreView='community',scenario='Walk15',period='WD_Day',communityView='hex';
 const $=id=>document.getElementById(id);
 const map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:7,maxZoom:18}).setView([37.49,126.61],11);
-const light=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap 기여자',maxZoom:19}).addTo(map);
+const koreanBasemap=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap 기여자',maxZoom:19});
+const englishBasemap=L.layerGroup(['World_Light_Gray_Base','World_Light_Gray_Reference'].map(name=>L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/'+name+'/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri, HERE, Garmin, © OpenStreetMap contributors & the GIS user community',maxNativeZoom:16,maxZoom:19})));
+let light=uiLanguage==='en'?englishBasemap:koreanBasemap;light.addTo(map);
+function setBasemapLanguage(language){const next=language==='en'?englishBasemap:koreanBasemap;if(next===light)return;const shown=map.hasLayer(light);if(shown)map.removeLayer(light);light=next;if(shown)light.addTo(map)}
 map.getPane('tilePane').classList.add('light-tiles');
 let focusLayer=null,displayGeometry=null,current,layer,selected=null,hover=null,byId=new Map(),paths=new Map(),allowed=new Set(),revision=0,detailRev=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

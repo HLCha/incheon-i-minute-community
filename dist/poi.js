@@ -73,7 +73,7 @@ async function loadPoi(){
 }
 function renderPoiList(){
  if(!poiData||!current)return;const q=$('search').value.trim().toLowerCase();
- const rows=current.communities.filter(c=>!q||c.name.toLowerCase().includes(q)||(poiView==='points'?c.comm||'':c.id).includes(q));
+ const rows=current.communities.filter(c=>!q||c.name.toLowerCase().includes(q)||englishUI(c.name).toLowerCase().includes(q)||(poiView==='points'?c.comm||'':c.id).includes(q));
  if(poiView==='communities')rows.sort((a,b)=>(+(poiMeasure==='count'?b.counts[poiTier]:b.per1000[poiTier])||0)-(+(poiMeasure==='count'?a.counts[poiTier]:a.per1000[poiTier])||0));
  if(poiView==='gap')rows.sort((a,b)=>poiGapGroups.indexOf(poiGapGroup(a.gaps[poiTier]))-poiGapGroups.indexOf(poiGapGroup(b.gaps[poiTier]))||b.population-a.population);
  $('count').textContent=numberText(rows.length)+(poiView==='points'?'개 시설':'개 생활권');

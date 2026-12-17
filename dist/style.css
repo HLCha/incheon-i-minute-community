@@ -236,3 +236,30 @@ body[data-analysis="population"] .sidebar-footer{height:32px;min-height:32px;max
 html[lang="en"] .sector-options button{font-size:9px;word-break:normal}
 html[lang="en"] .analysis-tabs button{font-size:11px}
 @media(max-width:850px){html[lang="en"] #languageToggle{font-size:19px}}
+
+/* 영문 폰트는 줄이고 통계 값과 단위는 유지합니다. */
+html[lang="en"] .controls{font-size:10px}
+html[lang="en"] .controls .menu-heading{font-size:9px}
+html[lang="en"] .analysis-tabs button{font-size:10px;padding-left:12px;padding-right:12px;white-space:nowrap}
+html[lang="en"] .metric-buttons button,html[lang="en"] .seg button{font-size:9px}
+html[lang="en"] body[data-analysis="poi"] .poi-views button{font-size:9px;line-height:1.3;min-height:34px;white-space:nowrap;padding:8px 2px}
+html[lang="en"] .sector-options button{font-size:8px;letter-spacing:-.15px;line-height:1.2;white-space:nowrap;min-height:29px;padding:6px 1px}
+html[lang="en"] .detail h2{font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+html[lang="en"] .analysis-metrics b{font-size:25px}
+html[lang="en"] .analysis-metrics small{font-size:9px}
+html[lang="en"] .detail .section-label{font-size:10px}
+html[lang="en"] .admin-table{font-size:9px}
+html[lang="en"] .admin-table th{font-size:8px;white-space:nowrap}
+html[lang="en"] .admin-table td{font-size:9px;padding:8px 2px;white-space:nowrap}
+html[lang="en"] .poi-facts{font-size:9px}
+html[lang="en"] .poi-facts>div{gap:8px;align-items:baseline}
+html[lang="en"] .poi-facts span,html[lang="en"] .poi-facts b{font-size:9px;line-height:1.35}
+html[lang="en"] .poi-facts b{min-width:0;overflow-wrap:anywhere}
+html[lang="en"] .legend-row{font-size:9px}
+html[lang="en"] .timecol{font-size:8px}
+html[lang="en"] #languageToggle{font-size:24px}
+@media(max-width:850px){html[lang="en"] #languageToggle{font-size:18px}html[lang="en"] .analysis-tabs button{font-size:9px;padding:9px}}
+
+html[lang="en"] .detail h2{font-size:16px;line-height:1.2}
+
+html[lang="en"] .district-name{font-size:9px;line-height:1.2;white-space:nowrap}

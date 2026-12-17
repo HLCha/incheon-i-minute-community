@@ -20,7 +20,7 @@ function analysisStyle(id){
 function analysisValue(c){return analysisMode==='core'?(c.is_core?'핵심':'그 외'):metric==='area'?numberText(c.area,2):metric==='density'?numberText(c.density):numberText(c.population)}
 function renderAnalysisList(){
  if(!current)return;const q=$('search').value.trim().toLowerCase();
- const rows=current.communities.filter(c=>allowed.has(c.id)&&(!q||c.id.includes(q)||c.admins.some(d=>d.name.toLowerCase().includes(q)))).sort((a,b)=>analysisMode==='core'?b.is_core-a.is_core||b.population-a.population:(b[metric==='community'?'population':metric]??-1)-(a[metric==='community'?'population':metric]??-1));
+ const rows=current.communities.filter(c=>allowed.has(c.id)&&(!q||c.id.includes(q)||c.admins.some(d=>d.name.toLowerCase().includes(q)||englishUI(d.name).toLowerCase().includes(q)))).sort((a,b)=>analysisMode==='core'?b.is_core-a.is_core||b.population-a.population:(b[metric==='community'?'population':metric]??-1)-(a[metric==='community'?'population':metric]??-1));
  $('count').textContent=numberText(rows.length)+'개 생활권';$('listValueHeading').textContent=analysisMode==='core'?'판정':metric==='area'?'㎢':metric==='density'?'명/㎢':'명';
  $('list').innerHTML=rows.slice(0,150).map(c=>`<button class="community ${selected===c.id?'selected':''}" data-id="${esc(c.id)}"><i class="dot" style="background:${c.color}"></i><span class="name">생활권 ${esc(c.id)}</span><small>${esc(analysisValue(c))}</small></button>`).join('')||'<p class="note">검색 결과 없음</p>';
 }
@@ -89,7 +89,7 @@ function updateDistrictDisplay(){
  if(districtsEnabled&&districtNamesEnabled&&map.getZoom()>=11){
   const occupied=[],size=map.getSize();districtLabelLayer.clearLayers();
   for(const entry of districtMarkers){
-   const p=map.latLngToContainerPoint(entry.marker.getLatLng()),w=entry.width;
+   const p=map.latLngToContainerPoint(entry.marker.getLatLng()),w=uiLanguage==='en'?Math.max(40,englishUI(entry.name).length*5.3):entry.width;
    if(p.x<-w||p.x>size.x+w||p.y<-20||p.y>size.y+20)continue;
    const box=[p.x-w/2-3,p.y-12,p.x+w/2+3,p.y+12];
    if(occupied.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))continue;
@@ -104,7 +104,7 @@ $('districtLabels').onclick=()=>{districtNamesEnabled=!districtNamesEnabled;upda
 map.on('zoomend moveend resize',updateDistrictDisplay);
 analysisResource('districts').then(data=>{
  districtLayer=L.geoJSON(data,{pane:'districts',interactive:false,style:{color:'#7c858d',weight:.65,opacity:.30,fill:false}});
- districtMarkers=data.features.map(f=>({width:Math.max(35,f.properties.name.length*11),marker:L.marker(f.properties.label,{pane:'districtNames',interactive:false,icon:L.divIcon({className:'district-name',html:esc(f.properties.name),iconSize:[90,20],iconAnchor:[45,10]})})}));
+ districtMarkers=data.features.map(f=>({name:f.properties.name,width:Math.max(35,f.properties.name.length*11),marker:L.marker(f.properties.label,{pane:'districtNames',interactive:false,icon:L.divIcon({className:'district-name',html:esc(f.properties.name),iconSize:[90,20],iconAnchor:[45,10]})})}));
  districtLabelLayer=L.layerGroup();
  updateDistrictDisplay();
 }).catch(()=>{$('districtToggle').textContent='경계 불러오기 실패';$('districtToggle').disabled=true;$('districtLabels').disabled=true});
