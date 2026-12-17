@@ -1,4 +1,4 @@
-let analysisMode='population',metric='community',coreView='community';
+let analysisMode='population',metric='community',coreView='community',scenario='Walk15',period='WD_Day';
 const $=id=>document.getElementById(id);
 const map=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:7,maxZoom:18}).setView([37.49,126.61],11);
 const light=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap 기여자',maxZoom:19}).addTo(map);
@@ -38,3 +38,16 @@ $('baseOpacity').oninput=()=>map.getPane('tilePane').style.opacity=+$('baseOpaci
 function home(){map.stop();map.fitBounds([[37.30,126.32],[37.67,126.84]],{paddingTopLeft:[innerWidth>850?300:195,90],paddingBottomRight:[30,100],animate:false})}
 $('home').onclick=home;$('full').onclick=()=>{if(layer)map.fitBounds(layer.getBounds(),{paddingTopLeft:[innerWidth>850?320:200,100],paddingBottomRight:[50,120],animate:false})};$('zoomIn').onclick=()=>map.zoomIn();$('zoomOut').onclick=()=>map.zoomOut();home();
 $('info').onclick=()=>{updateDataInfo();$('about').showModal()};$('closeAbout').onclick=()=>$('about').close();$('about').addEventListener('click',e=>{if(e.target===$('about')){const b=$('about').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('about').close()}});
+
+const periods=[['WD_Day','주간'],['WD_Peak','첨두'],['WD_Night','야간'],['WE_Day','주간'],['WE_Night','야간'],['0609_Day','주간'],['0609_Night','야간']];
+let dayGroup='WD';
+function renderPeriods(){
+ $('periods').innerHTML=periods.filter(([p])=>p.startsWith(dayGroup+'_')).map(([p,label])=>`<button data-p="${p}" aria-pressed="${p===period}" class="${p===period?'active':''}">${label}</button>`).join('');
+ document.querySelectorAll('#dayGroups button').forEach(b=>{const active=b.dataset.group===dayGroup;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});
+}
+function scopeChanged(){analysisSelected=null;selected=null;hover=null;$('search').value='';configureAnalysisControls();load()}
+$('scenarios').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||b.dataset.s===scenario)return;scenario=b.dataset.s;selectButton('#scenarios',scenario,'s');scopeChanged()};
+$('dayGroups').onclick=e=>{const b=e.target.closest('[data-group]');if(!b||b.dataset.group===dayGroup)return;dayGroup=b.dataset.group;period=dayGroup+'_'+period.split('_')[1];if(!periods.some(([p])=>p===period))period=dayGroup+'_Day';renderPeriods();scopeChanged()};
+$('periods').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===period)return;period=b.dataset.p;renderPeriods();scopeChanged()};
+$('dayGroups').onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const buttons=[...document.querySelectorAll('#dayGroups button')],i=buttons.indexOf(e.target);if(i<0)return;e.preventDefault();const b=buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length];b.focus();b.click()};
+renderPeriods();
