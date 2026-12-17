@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>인천시 커뮤니티 탐색</title><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css?v=27"></head><body>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>인천시 커뮤니티 탐색</title><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css?v=28"></head><body>
 <div id="map" aria-label="인천 커뮤니티 지도"></div>
 <header><h1><button id="languageToggle" type="button" title="English" aria-label="한국어 / English">인천시 커뮤니티 탐색</button></h1><nav id="analysisTabs" class="analysis-tabs" role="tablist" aria-label="분석 선택"><button role="tab" aria-selected="true" class="active" data-analysis="population">커뮤니티</button><button role="tab" aria-selected="false" data-analysis="core">핵심생활권</button><button role="tab" aria-selected="false" data-analysis="poi">POI별 공백 분석</button></nav></header>
 <div class="district-controls glass" aria-label="행정동 표시"><button id="districtToggle" aria-pressed="true">행정동 경계</button><button id="districtLabels" aria-pressed="false">동명</button></div>
@@ -22,10 +22,11 @@
 <div class="controlrow" id="minimumRow"><label for="mincells">최소 격자</label><select id="mincells"><option value="1">1</option><option value="10" selected>10</option><option value="30">30</option><option value="50">50</option></select></div></div></details>
  </section>
  <section class="community-section"><h2 class="menu-heading" id="listHeading"><span class="menu-icon" aria-hidden="true">⌕</span>커뮤니티</h2><div class="search"><input id="search" placeholder="동 이름 또는 커뮤니티 번호" aria-label="커뮤니티 검색"></div><div class="listhead"><span id="count"></span><span id="listValueHeading">격자 수</span></div><div id="list"></div></section>
- <div class="sidebar-footer"><button id="info"><span aria-hidden="true">ⓘ</span>자료 안내</button></div>
+ <div class="sidebar-footer"><button id="summaryOpen">인천 요약</button><button id="info"><span aria-hidden="true">ⓘ</span>자료 안내</button></div>
 </aside>
 <section class="detail glass" id="detail" hidden></section>
 <div class="maptools glass"><button id="home" title="도심·영종 보기" aria-label="도심·영종 보기">⌂</button><button id="full" title="전체 범위" aria-label="전체 범위">⛶</button><span></span><button id="zoomIn" aria-label="확대">＋</button><button id="zoomOut" aria-label="축소">−</button></div>
 <div id="loading"><span></span>공간 데이터 불러오는 중</div>
 <dialog id="about" class="data-dialog"><button id="closeAbout" class="dialog-close" aria-label="닫기">×</button><h2>자료 안내</h2><dl class="data-totals"><div><dt>커뮤니티 수</dt><dd id="totalC">—</dd></div><div><dt>원본 격자 수</dt><dd id="totalG">—</dd></div><div><dt>표시 면적</dt><dd id="totalA">—</dd></div></dl><div id="dataComparison"></div></dialog>
-<script src="vendor/leaflet.js"></script><script src="i18n.js?v=27"></script><script src="app.js?v=27"></script><script src="analysis.js?v=27"></script><script src="poi.js?v=27"></script><script>configureAnalysisControls();load();</script></body></html>
+<dialog id="incheonSummary" class="data-dialog summary-dialog"><button id="closeSummary" class="dialog-close" aria-label="닫기">×</button><h2>인천 요약</h2><p class="summary-scope">전체 도보생활권</p><div id="summaryContent"></div></dialog>
+<script src="vendor/leaflet.js"></script><script src="i18n.js?v=28"></script><script src="app.js?v=28"></script><script src="analysis.js?v=28"></script><script src="poi.js?v=28"></script><script src="summary.js?v=28"></script><script>configureAnalysisControls();load();</script></body></html>

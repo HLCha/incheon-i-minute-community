@@ -263,3 +263,20 @@ html[lang="en"] #languageToggle{font-size:24px}
 html[lang="en"] .detail h2{font-size:16px;line-height:1.2}
 
 html[lang="en"] .district-name{font-size:9px;line-height:1.2;white-space:nowrap}
+
+.sidebar-footer{display:flex;align-items:center;gap:7px}.sidebar-footer button{flex:1;width:auto;white-space:nowrap}
+.summary-dialog{width:min(470px,calc(100vw - 28px));max-height:calc(100dvh - 48px);overflow:auto;padding:18px}
+.data-dialog.summary-dialog h2{font-size:17px;margin:0 0 3px}.summary-scope{font-size:9px;color:#929993;margin:0 0 6px}
+.summary-table{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+.summary-table th,.summary-table td{text-align:right;border-bottom:1px solid #8b96931c;padding:4px 3px;font-weight:400;white-space:nowrap}
+.summary-table th{color:#929993;font-size:9px}.summary-table th:first-child,.summary-table td:first-child{text-align:left}
+.summary-table button{font:inherit;color:#424b48;padding:0;background:transparent;text-align:left}.summary-table button:hover{text-decoration:underline}
+.summary-label{font-size:11px;color:#58615c;margin:7px 0 5px}.summary-pop-bar{display:flex;height:5px;overflow:hidden;border-radius:3px;gap:1px}
+.summary-pop-bar i{height:100%}.summary-pop-bins{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px;text-align:center}
+.summary-pop-bins span{font-size:9px;color:#929993;display:block}.summary-pop-bins b{font-size:12px;font-weight:500}
+.summary-method{margin:5px 0 0;font-size:8px;color:#a0a5a2}.summary-tiers{margin:0 0 8px}.summary-tiers button{font-size:10px;padding:6px;min-height:0}
+.summary-gap-totals{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0 7px;text-align:center}
+.summary-gap-totals i{display:inline-block;width:5px;height:5px;border-radius:2px;margin-right:4px}.summary-gap-totals b{font-size:12px;font-weight:500}
+.summary-gap-totals span{display:block;font-size:8px;color:#929993;margin-top:2px}.summary-ranking td{padding:3px}
+html[lang="en"] .summary-dialog{font-size:9px}html[lang="en"] .summary-table{font-size:9px}html[lang="en"] .summary-table th{font-size:8px}
+html[lang="en"] #summaryOpen{font-size:9px}html[lang="en"] .summary-label{font-size:10px}
